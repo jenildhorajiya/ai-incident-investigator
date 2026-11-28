@@ -1,0 +1,47 @@
+# AI Incident Investigator
+
+Phase 0 provides a FastAPI liveness endpoint and a Next.js page that checks it through a same-origin route.
+
+## Local development
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Node.js 22. Run the API in one terminal from the repository root.
+
+```sh
+cd apps/api
+uv sync --locked
+uv run --locked uvicorn incident_api.main:app --reload
+```
+
+Run the web app in a second terminal from the repository root.
+
+```sh
+cd apps/web
+npm ci
+npm run dev
+```
+
+Open [localhost:3000](http://localhost:3000) and select **Check backend health**. To call FastAPI directly, run `curl -fsS http://127.0.0.1:8000/healthz`. The response is `{"status":"ok"}`.
+
+For a different backend origin, copy [the web environment example](apps/web/.env.example) to `apps/web/.env.local` and set `API_BASE_URL`. FastAPI needs no environment variables for the liveness check.
+
+## Checks
+
+Run the backend checks from `apps/api`.
+
+```sh
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked pytest
+```
+
+Run the frontend checks from `apps/web`. Playwright starts the production Next.js build and FastAPI on ports 3100 and 8100. On Linux, use `npx playwright install --with-deps chromium` to also install system dependencies.
+
+```sh
+npm run lint
+npm run typecheck
+npm run build
+npx playwright install chromium
+npm test
+```
+
+[Architecture](docs/architecture.md) · [Health route decision](docs/adr/0001-same-origin-health-check.md) · [Phase 0 results](docs/phase-0.md)

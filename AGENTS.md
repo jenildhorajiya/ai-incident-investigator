@@ -1,0 +1,10 @@
+# AI Incident Investigator contributor instructions
+
+- Follow the [implementation plan](docs/implementation-plan.md). Work only on the phase or scope explicitly requested. Inspect the current repository and preserve working functionality before changing it.
+- Keep FastAPI code under `apps/api/incident_api/`, backend tests under `apps/api/tests/`, and Next.js App Router code under `apps/web/app/`. Follow the local uv and npm conventions, commit updated lockfiles with dependency changes, and keep the existing health routes working.
+- Use typed Python and strict TypeScript, Pydantic for external API and tool contracts, and small modules with explicit boundaries. Add appropriate tests for changed behavior, including failure and retry paths.
+- Keep one bounded LangGraph investigator. Separate orchestration from telemetry providers. Expose read-only, validated operations with explicit query scope, deadlines, result limits, and structured failures. Keep evaluator ground truth outside agent and replay access.
+- Preserve source provenance and trace IDs for evidence and tool calls. Validate report citations against investigation evidence. Record tool latency, model calls, tokens, and cost. Persist durable state in PostgreSQL.
+- Keep public replay usable without OpenAI calls. Require server-side authentication, session ownership and quotas for live investigations. Configure model, limits and secrets through environment variables. Keep credentials out of code, logs, browser bundles, fixtures, and benchmark artifacts.
+- Use PostgreSQL and pgvector for state and retrieval. Prefer free-tier infrastructure. Add services such as Redis, Kafka, Kubernetes or a separate vector store only when a demonstrated requirement justifies the added cost and complexity.
+- Run relevant [README checks](README.md#checks) and integration tests. Keep default CI credential-free. Document actual outcomes and limitations, and record major trade-offs in [ADRs](docs/adr/). Publish only measured benchmark claims, backed by versioned JSON and CSV artifacts.
