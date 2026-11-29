@@ -32,6 +32,10 @@ Phase 1 adds four local services and an observability stack. See the [checkout d
 
 Phase 2 adds six reproducible checkout scenarios and an offline fixture validator. See the [scenario lab guide](docs/phase-2.md) for capture commands and the replay and evaluator layouts.
 
+## Telemetry tools
+
+Phase 3 adds bounded live and replay telemetry providers. See the [telemetry tools guide](docs/phase-3.md) for operation limits and integration checks.
+
 ## Checks
 
 Run the backend checks from `apps/api`.

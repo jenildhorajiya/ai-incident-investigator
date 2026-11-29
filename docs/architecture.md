@@ -12,6 +12,10 @@ The local checkout demo lives under `demo/checkout/`. The Gateway forwards check
 
 The scenario lab reuses the checkout services in a separate Compose project. Request-scoped controls and seeded workloads generate baseline and incident telemetry. The capture runner writes a checksummed replay tree and a separate evaluator label file. [ADR 0003](adr/0003-isolated-scenarios.md) records the isolation and storage decisions.
 
+## Phase 3
+
+The typed telemetry interface lives under `apps/api/incident_api/telemetry/`. Live and replay adapters share evidence normalization and operate independently of investigation orchestration. Live reads target configured backend origins. Replay loads only a checked Phase 2 replay tree. [ADR 0004](adr/0004-telemetry-provider-contract.md) describes the scope and trade-offs.
+
 ## Planned boundaries
 
 The API will own investigation requests and authorization. A bounded LangGraph workflow will coordinate tools through separate live and replay provider interfaces. Tool results will carry provenance and trace IDs. PostgreSQL will store investigation state and support runbook retrieval via full-text search and pgvector. Labeled scenario ground truth will be accessible to evaluation separately from agent-visible evidence. Public replay will run without model API requests, and live investigations will require authentication and quotas.

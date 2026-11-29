@@ -50,11 +50,12 @@ Implement one explicitly requested phase at a time. Start with the smallest end-
 - **Acceptance** Each scenario can be rerun from documented inputs and reproduces its expected observable symptoms. Captures preserve trace IDs and provenance across signals, with enough baseline context for comparison. Fixture validation catches missing references, and tests cover reset and label isolation. Model the cache dependency in the local demo and document the implementation choice.
 - **Verification** The [Phase 2 guide](phase-2.md) records the observed signals, capture format, and reproduction commands.
 
-### Phase 3 — Telemetry tools
+### Phase 3 — Telemetry tools · complete locally
 
 - **Dependencies** Phases 1 and 2.
 - **Deliverables** Define a typed telemetry provider interface inside `apps/api/incident_api/`, with implementations named `LiveTelemetryProvider` and `ReplayTelemetryProvider`. Introduce narrow operations for metrics summaries, bounded log searches, and trace lookup. Normalize evidence, caps, timeouts, truncation and errors across providers.
 - **Acceptance** A shared contract suite runs against both implementations for equivalent fixture queries. Integration tests cover live reads against the Compose stack, and replay tests run without network or model calls. Verify unauthorized selectors and oversized windows are rejected before an upstream call and replay cannot access labels.
+- **Verification** The [Phase 3 guide](phase-3.md) records the shared contract, live integration, and offline replay results.
 
 ### Phase 4 — LangGraph investigation agent
 
