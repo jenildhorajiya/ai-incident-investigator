@@ -61,12 +61,22 @@ jobs:
       - run: docker compose --progress quiet up -d --build --wait --wait-timeout 75
       - run: uv run --locked pytest -m compose
         working-directory: demo/checkout
+      - run: uv sync --locked
+        working-directory: apps/api
+      - run: uv run --locked pytest -m telemetry_compose
+        working-directory: apps/api
+        env:
+          RUN_TELEMETRY_COMPOSE: "1"
       - run: docker compose down --volumes
       - run: >-
           docker compose --progress quiet -p checkout-scenarios
           -f compose.yaml -f compose.scenarios.yaml up -d --build --wait --wait-timeout 90
       - run: uv run --locked python -m scenario_lab capture all --seed 42
         working-directory: demo/checkout
+      - run: uv run --locked pytest tests/test_telemetry_replay_captures.py
+        working-directory: apps/api
+        env:
+          REPLAY_CAPTURE_DIR: ${{ github.workspace }}/captures
       - if: failure()
         run: |
           docker compose logs --no-color --tail=60

@@ -2,7 +2,7 @@
 name = "incident-api"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = ["fastapi>=0.115,<1", "pydantic>=2,<3", "uvicorn>=0.34,<1"]
+dependencies = ["fastapi>=0.115,<1", "httpx>=0.28,<1", "pydantic>=2,<3", "uvicorn>=0.34,<1"]
 
 [dependency-groups]
 dev = ["httpx2<3", "pytest>=8,<10", "ruff>=0.11,<1"]
@@ -15,4 +15,6 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["telemetry_compose: requires the running Phase 1 Compose stack"]
+
 pythonpath = ["."]
