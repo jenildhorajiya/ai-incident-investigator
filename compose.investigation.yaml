@@ -1,0 +1,20 @@
+name: incident-investigation
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: incident
+      POSTGRES_DB: incident
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD for local development}
+    ports: ["127.0.0.1:15432:5432"]
+    volumes:
+      - investigation-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "incident", "-d", "incident"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+volumes:
+  investigation-db:

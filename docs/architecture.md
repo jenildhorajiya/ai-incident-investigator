@@ -16,6 +16,10 @@ The scenario lab reuses the checkout services in a separate Compose project. Req
 
 The typed telemetry interface lives under `apps/api/incident_api/telemetry/`. Live and replay adapters share evidence normalization and operate independently of investigation orchestration. Live reads target configured backend origins. Replay loads only a checked Phase 2 replay tree. [ADR 0004](adr/0004-telemetry-provider-contract.md) describes the scope and trade-offs.
 
+## Phase 4
+
+The private replay CLI drives one LangGraph investigation. PostgreSQL stores snapshots, ordered progress, and model call reservations. The graph uses the Phase 3 provider to collect scoped telemetry and verifies every report citation against that investigation's evidence. [ADR 0005](adr/0005-durable-investigation-reservations.md) records the restart and budget accounting design.
+
 ## Planned boundaries
 
 The API will own investigation requests and authorization. A bounded LangGraph workflow will coordinate tools through separate live and replay provider interfaces. Tool results will carry provenance and trace IDs. PostgreSQL will store investigation state and support runbook retrieval via full-text search and pgvector. Labeled scenario ground truth will be accessible to evaluation separately from agent-visible evidence. Public replay will run without model API requests, and live investigations will require authentication and quotas.
