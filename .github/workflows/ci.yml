@@ -77,6 +77,25 @@ jobs:
         working-directory: apps/api
         env:
           REPLAY_CAPTURE_DIR: ${{ github.workspace }}/captures
+      - name: Verify investigation recovery with PostgreSQL
+        run: |
+          POSTGRES_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          export POSTGRES_PASSWORD
+          export DATABASE_URL="postgresql://incident:$POSTGRES_PASSWORD@127.0.0.1:15432/incident"
+          export INVESTIGATION_REPLAY_DIR="$(python3 - <<'PY'
+          import json
+          from pathlib import Path
+          labels = next(
+              path for path in Path("captures").glob("*/evaluator/labels.json")
+              if json.loads(path.read_bytes())["scenario"] == "dependency-latency"
+          )
+          print((labels.parent.parent / "replay").resolve())
+          PY
+          )"
+          trap 'docker compose -f compose.investigation.yaml down --volumes' EXIT
+          docker compose -f compose.investigation.yaml --progress quiet up -d --wait --wait-timeout 70
+          (cd apps/api && uv run --locked pytest -m investigation_postgres)
       - if: failure()
         run: |
           docker compose logs --no-color --tail=60

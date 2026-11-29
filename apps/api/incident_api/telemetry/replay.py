@@ -72,6 +72,16 @@ class ReplayTelemetryProvider:
                 ErrorCode.INVALID_DATA, "Cannot read replay capture"
             ) from None
 
+    @property
+    def dataset_id(self) -> str:
+        return self._manifest.run_id
+
+    def recorded_window(self, name: Literal["baseline", "incident"]) -> TimeWindow:
+        for window in self._manifest.windows:
+            if window.name == name:
+                return TimeWindow(start_ns=window.start_ns, end_ns=window.end_ns)
+        raise ValueError("Unknown replay window")
+
     @staticmethod
     def _load(root: Path) -> tuple[CaptureManifest, dict[str, dict]]:
         if root.is_symlink() or {item.name for item in root.iterdir()} != {

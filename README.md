@@ -36,6 +36,10 @@ Phase 2 adds six reproducible checkout scenarios and an offline fixture validato
 
 Phase 3 adds bounded live and replay telemetry providers. See the [telemetry tools guide](docs/phase-3.md) for operation limits and integration checks.
 
+## Private replay investigations
+
+Phase 4 adds a bounded LangGraph investigator, PostgreSQL state, and a private CLI. See the [investigation guide](docs/phase-4.md) for migration, configuration, and recovery checks.
+
 ## Checks
 
 Run the backend checks from `apps/api`.

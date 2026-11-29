@@ -57,11 +57,12 @@ Implement one explicitly requested phase at a time. Start with the smallest end-
 - **Acceptance** A shared contract suite runs against both implementations for equivalent fixture queries. Integration tests cover live reads against the Compose stack, and replay tests run without network or model calls. Verify unauthorized selectors and oversized windows are rejected before an upstream call and replay cannot access labels.
 - **Verification** The [Phase 3 guide](phase-3.md) records the shared contract, live integration, and offline replay results.
 
-### Phase 4 — LangGraph investigation agent
+### Phase 4 — LangGraph investigation agent · complete locally
 
 - **Dependencies** Phase 3 and a local PostgreSQL migration path.
 - **Deliverables** Add explicit state for request scope, evidence, hypotheses, remaining budget, and report. Use the Responses API for structured interpretation and tool selection. Start with one labeled replay scenario in a private development workflow. Persist investigation state and progress, and validate report and evidence references using Pydantic and server-side checks. Limit graph steps, tool and model calls, wall time, retries, and token/cost budgets. Expose model and budget configuration through the environment.
 - **Acceptance** The workflow can parse a request, query and correlate evidence, perform bounded hypothesis checks, and return a validated report or an explicit incomplete status. PostgreSQL preserves state and progress across a process restart. Deterministic tests cover exhaustion, tool errors, retry accounting, invalid citations, insufficient evidence, and durable recovery. Log model usage and tool latency without storing secrets.
+- **Verification** The [Phase 4 guide](phase-4.md) records local recovery, the mocked OpenAI protocol checks, and a completed GPT-6 Luna run on the dependency-latency replay.
 
 ### Phase 5 — Runbook RAG
 
