@@ -36,11 +36,12 @@ Implement one explicitly requested phase at a time. Start with the smallest end-
 - **Deliverables** Monorepo, two runnable apps, health endpoints, lockfiles, environment example, lint and test tooling, GitHub Actions, README, architecture summary, and ADR.
 - **Acceptance** The browser reaches FastAPI through Next.js, the proxy returns a clear failure when the API is unreachable, and the recorded local tests and build pass. The hosted CI run is tracked separately.
 
-### Phase 1 — Instrumented microservices
+### Phase 1 — Instrumented microservices · complete locally
 
 - **Dependencies** Phase 0.
 - **Deliverables** Add isolated demo services for API Gateway, Order Service, Payment Service, and Inventory Service. Start with one checkout flow that crosses all four boundaries. Add Docker Compose and OpenTelemetry context propagation, structured logs, request metrics, and spans. Wire Prometheus, Loki, Tempo, and Grafana into the local demo.
 - **Acceptance** A clean Compose start can run a successful checkout. Its trace shows all four services, related logs can be located by trace ID, and Prometheus shows request counts, errors, and latency. Integration checks make the request and verify telemetry with bounded polling. Document startup, shutdown, and the role of each service.
+- **Verification** The [Phase 1 guide](phase-1.md) records the local Compose integration results and startup and shutdown commands.
 
 ### Phase 2 — Fault injection and incident datasets
 

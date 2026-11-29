@@ -1,0 +1,7 @@
+*
+!checkout_demo/
+!checkout_demo/**
+checkout_demo/**/__pycache__/
+!.python-version
+!pyproject.toml
+!uv.lock

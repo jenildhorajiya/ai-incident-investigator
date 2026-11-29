@@ -24,6 +24,10 @@ Open [localhost:3000](http://localhost:3000) and select **Check backend health**
 
 For a different backend origin, copy [the web environment example](apps/web/.env.example) to `apps/web/.env.local` and set `API_BASE_URL`. FastAPI needs no environment variables for the liveness check.
 
+## Instrumented checkout demo
+
+Phase 1 adds four local services and an observability stack. See the [checkout demo guide](docs/phase-1.md) for startup, trace and log queries, tests, and shutdown.
+
 ## Checks
 
 Run the backend checks from `apps/api`.

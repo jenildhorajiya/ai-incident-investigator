@@ -43,3 +43,25 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm test
+
+  checkout-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.10"
+      - run: uv sync --locked
+        working-directory: demo/checkout
+      - run: uv run --locked ruff check . && uv run --locked ruff format --check .
+        working-directory: demo/checkout
+      - run: uv run --locked pytest -m 'not compose'
+        working-directory: demo/checkout
+      - run: docker compose --progress quiet up -d --build --wait --wait-timeout 75
+      - run: uv run --locked pytest -m compose
+        working-directory: demo/checkout
+      - if: failure()
+        run: docker compose logs --no-color --tail=60
+      - if: always()
+        run: docker compose down --volumes
