@@ -28,6 +28,10 @@ For a different backend origin, copy [the web environment example](apps/web/.env
 
 Phase 1 adds four local services and an observability stack. See the [checkout demo guide](docs/phase-1.md) for startup, trace and log queries, tests, and shutdown.
 
+## Incident scenario lab
+
+Phase 2 adds six reproducible checkout scenarios and an offline fixture validator. See the [scenario lab guide](docs/phase-2.md) for capture commands and the replay and evaluator layouts.
+
 ## Checks
 
 Run the backend checks from `apps/api`.

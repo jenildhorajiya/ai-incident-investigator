@@ -43,11 +43,12 @@ Implement one explicitly requested phase at a time. Start with the smallest end-
 - **Acceptance** A clean Compose start can run a successful checkout. Its trace shows all four services, related logs can be located by trace ID, and Prometheus shows request counts, errors, and latency. Integration checks make the request and verify telemetry with bounded polling. Document startup, shutdown, and the role of each service.
 - **Verification** The [Phase 1 guide](phase-1.md) records the local Compose integration results and startup and shutdown commands.
 
-### Phase 2 — Fault injection and incident datasets
+### Phase 2 — Fault injection and incident datasets · complete locally
 
 - **Dependencies** Phase 1.
 - **Deliverables** Add a local scenario runner with bounded, seeded workloads, baseline and incident windows, and reliable reset between runs. Capture dependency latency, database saturation, service failure, cache failure, increased load, and configuration regression scenarios using controlled demo-service behavior. Separate the replay manifest and telemetry from evaluator labels such as expected cause and affected services. Version captures and record commands, seeds, time windows, and checksums.
 - **Acceptance** Each scenario can be rerun from documented inputs and reproduces its expected observable symptoms. Captures preserve trace IDs and provenance across signals, with enough baseline context for comparison. Fixture validation catches missing references, and tests cover reset and label isolation. Model the cache dependency in the local demo and document the implementation choice.
+- **Verification** The [Phase 2 guide](phase-2.md) records the observed signals, capture format, and reproduction commands.
 
 ### Phase 3 — Telemetry tools
 

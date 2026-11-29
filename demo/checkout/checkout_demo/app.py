@@ -7,8 +7,8 @@ from contextlib import asynccontextmanager
 from typing import TypeVar
 
 import httpx
-from fastapi import FastAPI, HTTPException
-from opentelemetry.trace import SpanKind, StatusCode
+from fastapi import FastAPI, HTTPException, Request
+from opentelemetry.trace import SpanKind, StatusCode, get_current_span
 from pydantic import BaseModel, ValidationError
 
 from checkout_demo.contracts import (
@@ -18,8 +18,10 @@ from checkout_demo.contracts import (
     PaymentRequest,
     PaymentResponse,
 )
+from checkout_demo.faults import HEADER, Fault, InventoryStore
 from checkout_demo.telemetry import PROPAGATOR, Telemetry
 
+VALID_FAULTS = frozenset(Fault)
 ResponseModel = TypeVar("ResponseModel", bound=BaseModel)
 
 
@@ -48,9 +50,19 @@ def create_app(
 
     app = FastAPI(title=service, lifespan=lifespan)
     telemetry.instrument(app)
+    faults_enabled = os.getenv("DEMO_ENABLE_FAULTS") == "1"
+    inventory_store = InventoryStore(telemetry.tracer)
+
+    def fault_for(request: Request) -> str | None:
+        fault = request.headers.get(HEADER)
+        return fault if faults_enabled and fault in VALID_FAULTS else None
 
     async def call(
-        host: str, path: str, payload: BaseModel, model: type[ResponseModel]
+        host: str,
+        path: str,
+        payload: BaseModel,
+        model: type[ResponseModel],
+        fault: str | None,
     ) -> ResponseModel:
         with telemetry.tracer.start_as_current_span(
             "POST",
@@ -60,6 +72,8 @@ def create_app(
         ) as span:
             headers: dict[str, str] = {}
             PROPAGATOR.inject(headers)
+            if fault is not None:
+                headers[HEADER] = fault
             try:
                 async with asyncio.timeout(2):
                     response = await client.post(
@@ -86,15 +100,24 @@ def create_app(
     if service == "api-gateway":
 
         @app.post("/checkout")
-        async def checkout(payload: CheckoutRequest) -> CheckoutResponse:
-            return await call("order-service", "/orders", payload, CheckoutResponse)
+        async def checkout(
+            payload: CheckoutRequest, request: Request
+        ) -> CheckoutResponse:
+            return await call(
+                "order-service",
+                "/orders",
+                payload,
+                CheckoutResponse,
+                fault_for(request),
+            )
 
     elif service == "order-service":
 
         @app.post("/orders")
-        async def order(payload: CheckoutRequest) -> CheckoutResponse:
+        async def order(payload: CheckoutRequest, request: Request) -> CheckoutResponse:
+            fault = fault_for(request)
             inventory = await call(
-                "inventory-service", "/availability", payload, InventoryResponse
+                "inventory-service", "/availability", payload, InventoryResponse, fault
             )
             total = inventory.unit_price_cents * payload.quantity
             await call(
@@ -102,19 +125,41 @@ def create_app(
                 "/authorizations",
                 PaymentRequest(amount_cents=total),
                 PaymentResponse,
+                fault,
             )
             return CheckoutResponse(status="confirmed", total_cents=total)
 
     elif service == "inventory-service":
 
         @app.post("/availability")
-        async def availability(_payload: CheckoutRequest) -> InventoryResponse:
-            return InventoryResponse(available=True, unit_price_cents=1_250)
+        async def availability(
+            _payload: CheckoutRequest, request: Request
+        ) -> InventoryResponse:
+            fault = fault_for(request)
+            if fault == Fault.INVENTORY_UNAVAILABLE:
+                raise HTTPException(503, "inventory temporarily unavailable")
+            price = await inventory_store.read(fault)
+            return InventoryResponse(available=True, unit_price_cents=price)
 
     else:
 
         @app.post("/authorizations")
-        async def authorize(_payload: PaymentRequest) -> PaymentResponse:
+        async def authorize(
+            payload: PaymentRequest, request: Request
+        ) -> PaymentResponse:
+            fault = fault_for(request)
+            if fault == Fault.PAYMENT_DELAY:
+                await asyncio.sleep(0.35)
+            limit = 100
+            if fault == Fault.PAYMENT_LIMIT and payload.amount_cents > limit:
+                get_current_span().add_event(
+                    "payment.authorization.rejected",
+                    {
+                        "payment.limit_cents": limit,
+                        "payment.amount_cents": payload.amount_cents,
+                    },
+                )
+                raise HTTPException(422, "amount exceeds configured limit")
             return PaymentResponse(status="authorized")
 
     return app

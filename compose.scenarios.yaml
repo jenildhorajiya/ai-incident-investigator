@@ -1,0 +1,22 @@
+# Requires Docker Compose 2.24.4+ for !override.
+x-faults: &faults
+  DEMO_ENABLE_FAULTS: "1"
+
+services:
+  api-gateway:
+    environment: *faults
+    ports: !override ["127.0.0.1:18080:8000"]
+  order-service:
+    environment: *faults
+  inventory-service:
+    environment: *faults
+  payment-service:
+    environment: *faults
+  prometheus:
+    ports: !override ["127.0.0.1:19090:9090"]
+  loki:
+    ports: !override ["127.0.0.1:13101:3100"]
+  tempo:
+    ports: !override ["127.0.0.1:13200:3200"]
+  grafana:
+    ports: !override ["127.0.0.1:13001:3000"]
