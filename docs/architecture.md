@@ -8,6 +8,10 @@ The monorepo has two independently runnable applications. `apps/api` serves the 
 
 The local checkout demo lives under `demo/checkout/`. The Gateway forwards checkout to Order Service, which calls Inventory and Payment. Their OpenTelemetry spans, request metrics, and structured logs pass through a Collector into Tempo, Prometheus, and Loki. Grafana provisions those data sources. The Phase 0 apps run independently of the demo. [ADR 0002](adr/0002-local-checkout-telemetry.md) documents the runtime and signal routing.
 
+## Phase 2
+
+The scenario lab reuses the checkout services in a separate Compose project. Request-scoped controls and seeded workloads generate baseline and incident telemetry. The capture runner writes a checksummed replay tree and a separate evaluator label file. [ADR 0003](adr/0003-isolated-scenarios.md) records the isolation and storage decisions.
+
 ## Planned boundaries
 
 The API will own investigation requests and authorization. A bounded LangGraph workflow will coordinate tools through separate live and replay provider interfaces. Tool results will carry provenance and trace IDs. PostgreSQL will store investigation state and support runbook retrieval via full-text search and pgvector. Labeled scenario ground truth will be accessible to evaluation separately from agent-visible evidence. Public replay will run without model API requests, and live investigations will require authentication and quotas.

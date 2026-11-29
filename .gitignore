@@ -14,3 +14,6 @@ next-env.d.ts
 playwright-report/
 test-results/
 .DS_Store
+
+# Local Phase 2 captures
+/captures/
