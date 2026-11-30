@@ -26,6 +26,8 @@ testpaths = ["tests"]
 markers = [
     "telemetry_compose: requires the running Phase 1 Compose stack",
     "investigation_postgres: requires the local investigation PostgreSQL database",
+    "runbooks_postgres: requires the local PostgreSQL and pgvector instance",
+
 ]
 
 pythonpath = ["."]

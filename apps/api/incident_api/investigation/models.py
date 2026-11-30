@@ -7,6 +7,7 @@ from uuid import UUID
 
 from pydantic import Field, field_validator
 
+from incident_api.runbooks.models import Passage, QueryText
 from incident_api.telemetry.models import (
     LogEvidence,
     Metric,
@@ -29,11 +30,19 @@ EventKind = Literal[
     "stage_changed",
     "finished",
 ]
-Evidence = Annotated[
-    MetricEvidence | LogEvidence | SpanEvidence, Field(discriminator="kind")
-]
 EvidenceID = Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
 ShortText = Annotated[str, Field(min_length=1, max_length=450)]
+
+
+class RunbookEvidence(Passage):
+    kind: Literal["runbook"] = "runbook"
+    evidence_id: EvidenceID
+
+
+Evidence = Annotated[
+    MetricEvidence | LogEvidence | SpanEvidence | RunbookEvidence,
+    Field(discriminator="kind"),
+]
 
 
 class InvestigationRequest(Record):
@@ -41,6 +50,7 @@ class InvestigationRequest(Record):
     dataset_id: Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
     services: Annotated[tuple[Service, ...], Field(min_length=1, max_length=4)]
     window: TimeWindow
+    runbooks: bool = False
 
     @field_validator("services")
     @classmethod
@@ -89,11 +99,19 @@ class Interpretation(Record):
     hypotheses: Annotated[tuple[ShortText, ...], Field(min_length=1, max_length=3)]
 
 
-class Action(Record):
-    tool: Literal["metrics", "logs", "trace", "report"]
+class ActionScope(Record):
     service: Service | None
     metric: Metric | None
     trace_id: TraceID | None
+
+
+class Action(ActionScope):
+    tool: Literal["metrics", "logs", "trace", "report"]
+
+
+class RunbookAction(ActionScope):
+    tool: Literal["metrics", "logs", "trace", "runbooks", "report"]
+    runbook_query: QueryText | None
 
 
 class Claim(Record):
@@ -135,7 +153,7 @@ class InvestigationState(Record):
     tool_calls: int = 0
     charged: Usage = Usage()
     interpretation: Interpretation | None = None
-    action: Action | None = None
+    action: RunbookAction | Action | None = None
     evidence: tuple[Evidence, ...] = ()
     pending: PendingCall | None = None
     last_issue: str | None = None
@@ -156,7 +174,7 @@ class InvestigationState(Record):
 class ProgressEvent(Record):
     kind: EventKind
     stage: Stage
-    action: Action | None = None
+    action: RunbookAction | Action | None = None
     issue: str | None = None
     duration_ms: int | None = None
     usage: Usage | None = None

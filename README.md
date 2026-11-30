@@ -40,6 +40,10 @@ Phase 3 adds bounded live and replay telemetry providers. See the [telemetry too
 
 Phase 4 adds a bounded LangGraph investigator, PostgreSQL state, and a private CLI. See the [investigation guide](docs/phase-4.md) for migration, configuration, and recovery checks.
 
+## Runbook retrieval
+
+Phase 5 adds versioned runbooks, hybrid PostgreSQL search, and resolvable citations. See the [runbook guide](docs/phase-5.md) for setup, search, and measured retrieval results.
+
 ## Checks
 
 Run the backend checks from `apps/api`.

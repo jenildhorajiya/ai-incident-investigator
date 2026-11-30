@@ -64,11 +64,12 @@ Implement one explicitly requested phase at a time. Start with the smallest end-
 - **Acceptance** The workflow can parse a request, query and correlate evidence, perform bounded hypothesis checks, and return a validated report or an explicit incomplete status. PostgreSQL preserves state and progress across a process restart. Deterministic tests cover exhaustion, tool errors, retry accounting, invalid citations, insufficient evidence, and durable recovery. Log model usage and tool latency without storing secrets.
 - **Verification** The [Phase 4 guide](phase-4.md) records local recovery, the mocked OpenAI protocol checks, and a completed GPT-6 Luna run on the dependency-latency replay.
 
-### Phase 5 — Runbook RAG
+### Phase 5 — Runbook RAG · complete locally
 
 - **Dependencies** Phase 4 and PostgreSQL with pgvector available.
 - **Deliverables** Ingest versioned runbooks with metadata-aware chunking, stable source anchors, content hashes, and idempotent OpenAI embedding generation. Add pgvector indexing and PostgreSQL full-text indexing, apply metadata filters, combine ranks with RRF, and expose retrieval as a bounded tool. Build a small judged query set for retrieval quality.
 - **Acceptance** A runbook can be ingested again without duplicate active chunks, and changed content can be updated with citations that identify a version and section. Test metadata filtering, RRF ordering, and source resolution. Produce measured Recall@K for the judged set and record the indexing and model configuration. Keep public replay independent of the embedding API.
+- **Verification** The [Phase 5 guide](phase-5.md) records PostgreSQL integration results and measured Recall@K for keyword search, offline fixture-vector search, and live OpenAI hybrid search.
 
 ### Phase 6 — AI evaluation framework
 
