@@ -44,6 +44,10 @@ Phase 4 adds a bounded LangGraph investigator, PostgreSQL state, and a private C
 
 Phase 5 adds versioned runbooks, hybrid PostgreSQL search, and resolvable citations. See the [runbook guide](docs/phase-5.md) for setup, search, and measured retrieval results.
 
+## Incident evaluation
+
+Phase 6 compares rules, a single-pass model, and the LangGraph investigator on held-out captures. See the [evaluation guide](docs/phase-6.md) for the protocol, commands, and measured results.
+
 ## Checks
 
 Run the backend checks from `apps/api`.

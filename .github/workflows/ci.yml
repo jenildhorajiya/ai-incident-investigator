@@ -71,12 +71,27 @@ jobs:
       - run: >-
           docker compose --progress quiet -p checkout-scenarios
           -f compose.yaml -f compose.scenarios.yaml up -d --build --wait --wait-timeout 90
-      - run: uv run --locked python -m scenario_lab capture all --seed 42
+      - run: uv run --locked python -m scenario_lab capture all --seed 73
         working-directory: demo/checkout
       - run: uv run --locked pytest tests/test_telemetry_replay_captures.py
         working-directory: apps/api
         env:
           REPLAY_CAPTURE_DIR: ${{ github.workspace }}/captures
+      - name: Smoke test the held-out incident benchmark
+        working-directory: apps/api
+        run: |
+          uv run --locked python -m incident_api.evaluation --captures ../../captures --output "$RUNNER_TEMP/incident-benchmark"
+          python3 - "$RUNNER_TEMP/incident-benchmark/results.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          report = json.loads(Path(sys.argv[1]).read_bytes())
+          assert report["heldout_seed"] == 73
+          assert report["aggregates"]["rules"]["attempted_runs"] == 6
+          assert not report["aggregates"]["rules"]["statuses"].get("failed")
+          assert report["aggregates"]["single-pass"]["attempted_runs"] == 0
+          assert report["aggregates"]["agent"]["attempted_runs"] == 0
+          PY
       - name: Verify investigation recovery and runbooks with PostgreSQL
         run: |
           POSTGRES_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')

@@ -24,6 +24,10 @@ The private replay CLI drives one LangGraph investigation. PostgreSQL stores sna
 
 Runbook editions and embeddings live in PostgreSQL. The private retrieval tool fuses pgvector and full-text rankings and returns citations that resolve against immutable editions. Replay investigations can opt into keyword guidance without embedding requests. [ADR 0006](adr/0006-versioned-runbook-retrieval.md) records the storage and retrieval choices.
 
+## Phase 6
+
+The evaluation CLI runs three strategies over held-out replay captures. The evaluator scores results using separately stored labels and writes versioned JSON and CSV, including unavailable runs and cost accounting. [ADR 0007](adr/0007-heldout-incident-evaluation.md) records the comparison protocol.
+
 ## Planned boundaries
 
 The API will own investigation requests and authorization. A bounded LangGraph workflow will coordinate tools through separate live and replay provider interfaces. Tool results will carry provenance and trace IDs. PostgreSQL will store investigation state and support runbook retrieval via full-text search and pgvector. Labeled scenario ground truth will be accessible to evaluation separately from agent-visible evidence. Public replay will run without model API requests, and live investigations will require authentication and quotas.

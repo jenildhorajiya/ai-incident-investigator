@@ -6,7 +6,7 @@ from typing import Protocol
 from openai import APIConnectionError, APIError, APIStatusError, AsyncOpenAI
 from pydantic import BaseModel
 
-from .models import Usage
+from .models import Limits, Pricing, Usage
 
 INSTRUCTIONS = (
     "You are a checkout incident investigator. "
@@ -25,6 +25,7 @@ class ModelReply:
     text: str | None
     usage: Usage
     issue: str | None = None
+    model_version: str | None = None
 
 
 class ModelFailure(Exception):
@@ -91,8 +92,16 @@ class ResponsesModel:
             output_tokens=response.usage.output_tokens,
         )
         if response.status != "completed" or not response.output_text:
-            return ModelReply(None, usage, "model_incomplete")
-        return ModelReply(response.output_text, usage)
+            details = getattr(response, "incomplete_details", None)
+            reason = getattr(details, "reason", None)
+            issue = {
+                "max_output_tokens": "model_output_limit",
+                "content_filter": "model_content_filter",
+            }.get(reason, "model_incomplete")
+            return ModelReply(None, usage, issue, getattr(response, "model", None))
+        return ModelReply(
+            response.output_text, usage, model_version=getattr(response, "model", None)
+        )
 
 
 def classify(error: APIError) -> ModelFailure:
@@ -103,3 +112,19 @@ def classify(error: APIError) -> ModelFailure:
     return ModelFailure(
         "model_unavailable" if retryable else "model_rejected", retryable=retryable
     )
+
+
+def output_allowance(
+    limits: Limits, pricing: Pricing, charged: Usage, input_tokens: int
+) -> int:
+    if not 0 < input_tokens <= limits.input_tokens:
+        raise ModelFailure("input_token_budget")
+    token_room = limits.total_tokens - charged.total - input_tokens
+    if token_room < 16:
+        raise ModelFailure("total_token_budget")
+    cost_room = (
+        limits.cost_nanos - pricing.cost(charged) - input_tokens * pricing.input_nanos
+    ) // pricing.output_nanos
+    if cost_room < 16:
+        raise ModelFailure("cost_budget")
+    return min(limits.output_tokens, token_room, cost_room)
