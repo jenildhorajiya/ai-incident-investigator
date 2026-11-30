@@ -10,7 +10,6 @@ from uuid import UUID
 import httpx
 import psycopg
 from openai import AsyncOpenAI
-from psycopg.conninfo import conninfo_to_dict
 
 from incident_api.investigation.graph import Investigator
 from incident_api.investigation.models import (
@@ -30,7 +29,7 @@ from incident_api.telemetry.live import (
 )
 
 from .hosted import hosted_mode
-from .store import DashboardStore
+from .store import DashboardStore, valid_hosted_dsn
 
 logger = logging.getLogger(__name__)
 
@@ -112,15 +111,8 @@ class LiveRuntime:
                     is not None
                 }
             )
-            if hosted:
-                db = conninfo_to_dict(dsn)
-                if "-pooler" in db.get("host", "") or db.get("sslmode") not in {
-                    "verify-full",
-                    "verify-ca",
-                }:
-                    return None
-                if limits.cost_nanos > budget:
-                    return None
+            if hosted and (not valid_hosted_dsn(dsn) or limits.cost_nanos > budget):
+                return None
             endpoints = LiveEndpoints.model_validate(
                 {
                     name: value

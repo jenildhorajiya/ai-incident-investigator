@@ -13,6 +13,7 @@ from dashboard_support import fixture_runtime
 from fastapi.testclient import TestClient
 from investigation_support import new_state
 
+from incident_api import main
 from incident_api.dashboard import routes
 from incident_api.dashboard.hosted import AUTH_COOKIE, FLOW_COOKIE, HostedSessions
 from incident_api.dashboard.store import DashboardStore, QuotaExhausted
@@ -26,10 +27,38 @@ LIVE = "/api/live"
 def test_hosted_disabled_blocks_direct_live_access(monkeypatch) -> None:
     monkeypatch.setenv("DASHBOARD_HOSTED", "1")
     monkeypatch.setenv("DASHBOARD_LIVE_ENABLED", "0")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
     with TestClient(app, base_url=HOST) as client:
-        assert client.get("/readyz").status_code == 200
+        assert client.get("/readyz").json()["database"] == "not_configured"
         assert client.get(LIVE + "/session").status_code == 404
         assert client.post(LIVE + "/runs", content="{invalid").status_code == 404
+
+
+def test_hosted_readiness_reports_database_without_live(monkeypatch) -> None:
+    calls = []
+
+    async def verify(dsn: str) -> None:
+        calls.append(dsn)
+
+    monkeypatch.setattr(main, "verify_database", verify)
+    monkeypatch.setenv("DASHBOARD_HOSTED", "1")
+    monkeypatch.setenv("DASHBOARD_LIVE_ENABLED", "0")
+    monkeypatch.setenv(
+        "DATABASE_URL", "postgresql://db.example/test?sslmode=verify-full"
+    )
+    with TestClient(app, base_url=HOST) as client:
+        assert client.get("/readyz").json() == {"status": "ok", "database": "ready"}
+        assert client.get(LIVE + "/session").status_code == 404
+    assert calls == ["postgresql://db.example/test?sslmode=verify-full"]
+
+
+def test_hosted_readiness_rejects_unverified_database(monkeypatch) -> None:
+    monkeypatch.setenv("DASHBOARD_HOSTED", "1")
+    monkeypatch.setenv("DASHBOARD_LIVE_ENABLED", "0")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://db.example/test?sslmode=require")
+    with TestClient(app, base_url=HOST) as client:
+        assert client.get("/readyz").status_code == 503
+        assert client.get("/healthz").status_code == 200
 
 
 def test_misconfigured_hosted_mode_reports_not_ready(monkeypatch) -> None:
@@ -80,6 +109,7 @@ def test_oauth_session_revocation_and_owner_scoping(monkeypatch) -> None:
     monkeypatch.setenv("DASHBOARD_HOSTED", "1")
     monkeypatch.setenv("DASHBOARD_LIVE_ENABLED", "0")
     monkeypatch.setenv("DASHBOARD_PROXY_SECRET", proxy_key)
+    monkeypatch.delenv("DATABASE_URL")
     monkeypatch.setattr(HostedSessions, "from_env", classmethod(lambda _: config))
     monkeypatch.setitem(app.dependency_overrides, routes.runtime, lambda: live)
     forwarded = {"x-incident-proxy-secret": proxy_key}

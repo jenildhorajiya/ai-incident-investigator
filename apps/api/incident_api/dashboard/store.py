@@ -4,11 +4,28 @@ from pathlib import Path
 from time import time_ns
 from uuid import UUID
 
+from psycopg.conninfo import conninfo_to_dict
+
 from incident_api.investigation.models import InvestigationState, ProgressEvent
 from incident_api.investigation.store import (
     PostgresInvestigationStore,
     PostgresSession,
 )
+
+
+def valid_hosted_dsn(dsn: str) -> bool:
+    """Require direct, certificate-verified hosted database connections."""
+    settings = conninfo_to_dict(dsn)
+    host = settings.get("host", "")
+    return bool(
+        host
+        and "-pooler" not in host
+        and settings.get("sslmode")
+        in {
+            "verify-full",
+            "verify-ca",
+        }
+    )
 
 
 class QuotaExhausted(Exception):
