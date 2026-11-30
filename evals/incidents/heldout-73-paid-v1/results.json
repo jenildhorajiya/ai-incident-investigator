@@ -1,0 +1,884 @@
+{
+  "aggregates": {
+    "agent": {
+      "accounted_input_tokens": 45801,
+      "accounted_output_tokens": 9399,
+      "affected_service_accuracy": 0.0,
+      "attempted_runs": 6,
+      "citation_denominator": 16,
+      "citation_validity": 1.0,
+      "completion_rate": 0.0,
+      "estimated_cost_nanos": 9279600,
+      "evidence_support": null,
+      "evidence_support_denominator": 0,
+      "mean_latency_ms": 20728.527333333335,
+      "planned_runs": 6,
+      "reported_input_tokens": 45801,
+      "reported_output_tokens": 9399,
+      "root_cause_accuracy": 0.0,
+      "statuses": {
+        "incomplete": 6
+      },
+      "tool_call_denominator": 36,
+      "tool_efficiency": 0.9722222222222222
+    },
+    "rules": {
+      "accounted_input_tokens": 0,
+      "accounted_output_tokens": 0,
+      "affected_service_accuracy": 1.0,
+      "attempted_runs": 6,
+      "citation_denominator": 14,
+      "citation_validity": 1.0,
+      "completion_rate": 1.0,
+      "estimated_cost_nanos": 0,
+      "evidence_support": 1.0,
+      "evidence_support_denominator": 6,
+      "mean_latency_ms": 1.8303333333333331,
+      "planned_runs": 6,
+      "reported_input_tokens": 0,
+      "reported_output_tokens": 0,
+      "root_cause_accuracy": 0.8333333333333334,
+      "statuses": {
+        "complete": 6
+      },
+      "tool_call_denominator": 54,
+      "tool_efficiency": 0.9814814814814815
+    },
+    "single-pass": {
+      "accounted_input_tokens": 26216,
+      "accounted_output_tokens": 5084,
+      "affected_service_accuracy": 0.0,
+      "attempted_runs": 6,
+      "citation_denominator": 42,
+      "citation_validity": 1.0,
+      "completion_rate": 0.0,
+      "estimated_cost_nanos": 5163600,
+      "evidence_support": 1.0,
+      "evidence_support_denominator": 2,
+      "mean_latency_ms": 6470.54,
+      "planned_runs": 6,
+      "reported_input_tokens": 26216,
+      "reported_output_tokens": 5084,
+      "root_cause_accuracy": 0.0,
+      "statuses": {
+        "incomplete": 6
+      },
+      "tool_call_denominator": 54,
+      "tool_efficiency": 0.9814814814814815
+    }
+  },
+  "benchmark_id": "b4585ca8-26f0-46e4-8a36-7222ca79e6f1",
+  "config": {
+    "campaign_cost_cap_nanos": 120000000,
+    "fixed_bundle": {
+      "gateway_log_limit_per_window": 20,
+      "incident_trace_limit": 3,
+      "payment_delay_threshold_ns": 300000000,
+      "spans_per_trace": 20
+    },
+    "limits": {
+      "cost_nanos": 10000000,
+      "input_tokens": 6000,
+      "model_calls": 8,
+      "output_tokens": 900,
+      "retries": 1,
+      "seconds": 90,
+      "steps": 18,
+      "tool_calls": 6,
+      "total_tokens": 32000
+    },
+    "model_requested": "gpt-6-luna",
+    "pricing": {
+      "input_nanos": 100,
+      "output_nanos": 500
+    },
+    "runbook_access": "disabled for all incident strategies",
+    "strategies": {
+      "agent": "incident only, adaptive tools, in-memory snapshots",
+      "rules": "fixed evidence from baseline and incident; no model",
+      "single-pass": "same fixed evidence, one Responses generation, no retries"
+    }
+  },
+  "created_at": "2026-11-30T05:24:48.225307+00:00",
+  "heldout_seed": 73,
+  "repetitions": 1,
+  "retrieval_recall": {
+    "artifact": "evals/runbooks/recall-openai.json",
+    "artifact_sha256": "7e6349a08199d6d5aa4b4c25b7982d45859ea9081f70a347a9fa9da914164d97",
+    "candidate_limit_per_lane": 20,
+    "dimensions": 1536,
+    "embedding_model": "text-embedding-3-small",
+    "keyword_index": "GIN, english weighted tsvector",
+    "query_count": 8,
+    "recall_at_k": {
+      "1": 0.9375,
+      "3": 1.0,
+      "5": 1.0
+    },
+    "rrf_k": 60,
+    "vector_index": "HNSW, cosine"
+  },
+  "revision": {
+    "backend_sha256": "faba0bc970f798b3218c638a204238db4e1dc5701acc9a15223d343f89a3b453",
+    "git_revision": "05853af1c2c458d01863d29ac7ff29f2392d6f29",
+    "working_tree_dirty": true
+  },
+  "runs": [
+    {
+      "affected_services_correct": true,
+      "benchmark_id": "b4585ca8-26f0-46e4-8a36-7222ca79e6f1",
+      "dataset_id": "971e78f2ea354f4bb15283f5d49cc71a",
+      "estimated_cost_nanos": 0,
+      "evidence_count": 41,
+      "evidence_supported": true,
+      "expected_services": [
+        "inventory-service"
+      ],
+      "failure_reason": null,
+      "latency_ms": 1.581,
+      "manifest_sha256": "644339b42c863077afdd320b3bb0778d440f18cccac10d191ec09f2991613c74",
+      "model_calls": 0,
+      "model_requested": null,
+      "models_reported": [],
+      "predicted_cause": "cache-failure",
+      "predicted_services": [
+        "inventory-service"
+      ],
+      "productive_tool_calls": 9,
+      "repetition": 1,
+      "reported_usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "root_cause_correct": true,
+      "run_id": "03c4d712-93c0-4c2a-87a9-6225b4e7ac3f",
+      "scenario_id": "cache-failure",
+      "schema_version": 1,
+      "seed": 73,
+      "status": "complete",
+      "strategy": "rules",
+      "tool_calls": 9,
+      "total_citations": 3,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "valid_citations": 3
+    },
+    {
+      "affected_services_correct": false,
+      "benchmark_id": "b4585ca8-26f0-46e4-8a36-7222ca79e6f1",
+      "dataset_id": "971e78f2ea354f4bb15283f5d49cc71a",
+      "estimated_cost_nanos": 909500,
+      "evidence_count": 41,
+      "evidence_supported": null,
+      "expected_services": [
+        "inventory-service"
+      ],
+      "failure_reason": "model_incomplete",
+      "latency_ms": 8019.17,
+      "manifest_sha256": "644339b42c863077afdd320b3bb0778d440f18cccac10d191ec09f2991613c74",
+      "model_calls": 1,
+      "model_requested": "gpt-6-luna",
+      "models_reported": [
+        "gpt-6-luna"
+      ],
+      "predicted_cause": null,
+      "predicted_services": [],
+      "productive_tool_calls": 9,
+      "repetition": 1,
+      "reported_usage": {
+        "input_tokens": 4595,
+        "output_tokens": 900
+      },
+      "root_cause_correct": false,
+      "run_id": "1edcb5e9-359a-4a05-8e6e-3717d6ed4a56",
+      "scenario_id": "cache-failure",
+      "schema_version": 1,
+      "seed": 73,
+      "status": "incomplete",
+      "strategy": "single-pass",
+      "tool_calls": 9,
+      "total_citations": 0,
+      "usage": {
+        "input_tokens": 4595,
+        "output_tokens": 900
+      },
+      "valid_citations": 0
+    },
+    {
+      "affected_services_correct": false,
+      "benchmark_id": "b4585ca8-26f0-46e4-8a36-7222ca79e6f1",
+      "dataset_id": "971e78f2ea354f4bb15283f5d49cc71a",
+      "estimated_cost_nanos": 1368100,
+      "evidence_count": 6,
+      "evidence_supported": null,
+      "expected_services": [
+        "inventory-service"
+      ],
+      "failure_reason": "insufficient_evidence",
+      "latency_ms": 19926.317,
+      "manifest_sha256": "644339b42c863077afdd320b3bb0778d440f18cccac10d191ec09f2991613c74",
+      "model_calls": 8,
+      "model_requested": "gpt-6-luna",
+      "models_reported": [
+        "gpt-6-luna"
+      ],
+      "predicted_cause": null,
+      "predicted_services": [],
+      "productive_tool_calls": 6,
+      "repetition": 1,
+      "reported_usage": {
+        "input_tokens": 6726,
+        "output_tokens": 1391
+      },
+      "root_cause_correct": false,
+      "run_id": "01281d50-b491-43ca-8894-1a9ffec5e2a6",
+      "scenario_id": "cache-failure",
+      "schema_version": 1,
+      "seed": 73,
+      "status": "incomplete",
+      "strategy": "agent",
+      "tool_calls": 6,
+      "total_citations": 6,
+      "usage": {
+        "input_tokens": 6726,
+        "output_tokens": 1391
+      },
+      "valid_citations": 6
+    },
+    {
+      "affected_services_correct": true,
+      "benchmark_id": "b4585ca8-26f0-46e4-8a36-7222ca79e6f1",
+      "dataset_id": "541938210bb54378acbc91faded1bede",
+      "estimated_cost_nanos": 0,
+      "evidence_count": 38,
+      "evidence_supported": true,
+      "expected_services": [
+        "payment-service"
+      ],
+      "failure_reason": null,
+      "latency_ms": 1.462,
+      "manifest_sha256": "34fdfa40bfa07727e6da204da86699cc0fdd8642abaec881ce8da22df461407d",
+      "model_calls": 0,
+      "model_requested": null,
+      "models_reported": [],
+      "predicted_cause": "configuration-regression",
+      "predicted_services": [
+        "payment-service"
+      ],
+      "productive_tool_calls": 9,
+      "repetition": 1,
+      "reported_usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "root_cause_correct": true,
+      "run_id": "5e3e70b9-035a-4400-a534-1b963cecd42e",
+      "scenario_id": "configuration-regression",
+      "schema_version": 1,
+      "seed": 73,
+      "status": "complete",
+      "strategy": "rules",
+      "tool_calls": 9,
+      "total_citations": 2,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "valid_citations": 2
+    },
+    {
+      "affected_services_correct": false,
+      "benchmark_id": "b4585ca8-26f0-46e4-8a36-7222ca79e6f1",
+      "dataset_id": "541938210bb54378acbc91faded1bede",
+      "estimated_cost_nanos": 900400,
+      "evidence_count": 38,
+      "evidence_supported": null,
+      "expected_services": [
+        "payment-service"
+      ],
+      "failure_reason": "model_incomplete",
+      "latency_ms": 6572.059,
+      "manifest_sha256": "34fdfa40bfa07727e6da204da86699cc0fdd8642abaec881ce8da22df461407d",
+      "model_calls": 1,
+      "model_requested": "gpt-6-luna",
+      "models_reported": [
+        "gpt-6-luna"
+      ],
+      "predicted_cause": null,
+      "predicted_services": [],
+      "productive_tool_calls": 9,
+      "repetition": 1,
+      "reported_usage": {
+        "input_tokens": 4504,
+        "output_tokens": 900
+      },
+      "root_cause_correct": false,
+      "run_id": "487c4668-03b1-4519-8853-46f3f204ca14",
+      "scenario_id": "configuration-regression",
+      "schema_version": 1,
+      "seed": 73,
+      "status": "incomplete",
+      "strategy": "single-pass",
+      "tool_calls": 9,
+      "total_citations": 0,
+      "usage": {
+        "input_tokens": 4504,
+        "output_tokens": 900
+      },
+      "valid_citations": 0
+    },
+    {
+      "affected_services_correct": false,
+      "benchmark_id": "b4585ca8-26f0-46e4-8a36-7222ca79e6f1",
+      "dataset_id": "541938210bb54378acbc91faded1bede",
+      "estimated_cost_nanos": 1746300,
+      "evidence_count": 16,
+      "evidence_supported": null,
+      "expected_services": [
+        "payment-service"
+      ],
+      "failure_reason": "model_incomplete",
+      "latency_ms": 23639.615,
+      "manifest_sha256": "34fdfa40bfa07727e6da204da86699cc0fdd8642abaec881ce8da22df461407d",
+      "model_calls": 8,
+      "model_requested": "gpt-6-luna",
+      "models_reported": [
+        "gpt-6-luna"
+      ],
+      "predicted_cause": null,
+      "predicted_services": [],
+      "productive_tool_calls": 6,
+      "repetition": 1,
+      "reported_usage": {
+        "input_tokens": 8628,
+        "output_tokens": 1767
+      },
+      "root_cause_correct": false,
+      "run_id": "22db3c6f-e97d-431a-ad12-290c5cb0c09b",
+      "scenario_id": "configuration-regression",
+      "schema_version": 1,
+      "seed": 73,
+      "status": "incomplete",
+      "strategy": "agent",
+      "tool_calls": 6,
+      "total_citations": 0,
+      "usage": {
+        "input_tokens": 8628,
+        "output_tokens": 1767
+      },
+      "valid_citations": 0
+    },
+    {
+      "affected_services_correct": true,
+      "benchmark_id": "b4585ca8-26f0-46e4-8a36-7222ca79e6f1",
+      "dataset_id": "f99ace7524eb489dbd4e382a8d14466c",
+      "estimated_cost_nanos": 0,
+      "evidence_count": 37,
+      "evidence_supported": true,
+      "expected_services": [
+        "inventory-service"
+      ],
+      "failure_reason": null,
+      "latency_ms": 1.756,
+      "manifest_sha256": "d84133eeb4e5e0369390f782846da2bcf77c8cea6874915e6f4fa2ed8ce4ae08",
+      "model_calls": 0,
+      "model_requested": null,
+      "models_reported": [],
+      "predicted_cause": "service-failure",
+      "predicted_services": [
+        "inventory-service"
+      ],
+      "productive_tool_calls": 9,
+      "repetition": 1,
+      "reported_usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "root_cause_correct": false,
+      "run_id": "c1263988-3053-449f-9288-056f76f5f08d",
+      "scenario_id": "database-saturation",
+      "schema_version": 1,
+      "seed": 73,
+      "status": "complete",
+      "strategy": "rules",
+      "tool_calls": 9,
+      "total_citations": 2,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "valid_citations": 2
+    },
+    {
+      "affected_services_correct": false,
+      "benchmark_id": "b4585ca8-26f0-46e4-8a36-7222ca79e6f1",
+      "dataset_id": "f99ace7524eb489dbd4e382a8d14466c",
+      "estimated_cost_nanos": 863700,
+      "evidence_count": 37,
+      "evidence_supported": true,
+      "expected_services": [
+        "inventory-service"
+      ],
+      "failure_reason": "insufficient_evidence",
+      "latency_ms": 6538.469,
+      "manifest_sha256": "d84133eeb4e5e0369390f782846da2bcf77c8cea6874915e6f4fa2ed8ce4ae08",
+      "model_calls": 1,
+      "model_requested": "gpt-6-luna",
+      "models_reported": [
+        "gpt-6-luna"
+      ],
+      "predicted_cause": "service-failure",
+      "predicted_services": [
+        "inventory-service"
+      ],
+      "productive_tool_calls": 9,
+      "repetition": 1,
+      "reported_usage": {
+        "input_tokens": 4277,
+        "output_tokens": 872
+      },
+      "root_cause_correct": false,
+      "run_id": "33f0fbe3-38d9-4a19-9d67-4d993693753d",
+      "scenario_id": "database-saturation",
+      "schema_version": 1,
+      "seed": 73,
+      "status": "incomplete",
+      "strategy": "single-pass",
+      "tool_calls": 9,
+      "total_citations": 14,
+      "usage": {
+        "input_tokens": 4277,
+        "output_tokens": 872
+      },
+      "valid_citations": 14
+    },
+    {
+      "affected_services_correct": false,
+      "benchmark_id": "b4585ca8-26f0-46e4-8a36-7222ca79e6f1",
+      "dataset_id": "f99ace7524eb489dbd4e382a8d14466c",
+      "estimated_cost_nanos": 1907000,
+      "evidence_count": 14,
+      "evidence_supported": null,
+      "expected_services": [
+        "inventory-service"
+      ],
+      "failure_reason": "model_incomplete",
+      "latency_ms": 23045.746,
+      "manifest_sha256": "d84133eeb4e5e0369390f782846da2bcf77c8cea6874915e6f4fa2ed8ce4ae08",
+      "model_calls": 8,
+      "model_requested": "gpt-6-luna",
+      "models_reported": [
+        "gpt-6-luna"
+      ],
+      "predicted_cause": null,
+      "predicted_services": [],
+      "productive_tool_calls": 5,
+      "repetition": 1,
+      "reported_usage": {
+        "input_tokens": 9745,
+        "output_tokens": 1865
+      },
+      "root_cause_correct": false,
+      "run_id": "029e221a-cdf4-462f-be3a-93cc98d40c36",
+      "scenario_id": "database-saturation",
+      "schema_version": 1,
+      "seed": 73,
+      "status": "incomplete",
+      "strategy": "agent",
+      "tool_calls": 6,
+      "total_citations": 0,
+      "usage": {
+        "input_tokens": 9745,
+        "output_tokens": 1865
+      },
+      "valid_citations": 0
+    },
+    {
+      "affected_services_correct": true,
+      "benchmark_id": "b4585ca8-26f0-46e4-8a36-7222ca79e6f1",
+      "dataset_id": "3cc8aa9c0bf84e819cf0a705580b6de5",
+      "estimated_cost_nanos": 0,
+      "evidence_count": 38,
+      "evidence_supported": true,
+      "expected_services": [
+        "payment-service"
+      ],
+      "failure_reason": null,
+      "latency_ms": 2.278,
+      "manifest_sha256": "97ca2e504700ab389a9a6bb9fb9bbd76d594e8cdafcc0c31b3592a6379ba8776",
+      "model_calls": 0,
+      "model_requested": null,
+      "models_reported": [],
+      "predicted_cause": "dependency-latency",
+      "predicted_services": [
+        "payment-service"
+      ],
+      "productive_tool_calls": 9,
+      "repetition": 1,
+      "reported_usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "root_cause_correct": true,
+      "run_id": "bc732dba-88ac-471d-93c0-9d3da94ee320",
+      "scenario_id": "dependency-latency",
+      "schema_version": 1,
+      "seed": 73,
+      "status": "complete",
+      "strategy": "rules",
+      "tool_calls": 9,
+      "total_citations": 2,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "valid_citations": 2
+    },
+    {
+      "affected_services_correct": false,
+      "benchmark_id": "b4585ca8-26f0-46e4-8a36-7222ca79e6f1",
+      "dataset_id": "3cc8aa9c0bf84e819cf0a705580b6de5",
+      "estimated_cost_nanos": 881300,
+      "evidence_count": 38,
+      "evidence_supported": null,
+      "expected_services": [
+        "payment-service"
+      ],
+      "failure_reason": "model_incomplete",
+      "latency_ms": 6750.1,
+      "manifest_sha256": "97ca2e504700ab389a9a6bb9fb9bbd76d594e8cdafcc0c31b3592a6379ba8776",
+      "model_calls": 1,
+      "model_requested": "gpt-6-luna",
+      "models_reported": [
+        "gpt-6-luna"
+      ],
+      "predicted_cause": null,
+      "predicted_services": [],
+      "productive_tool_calls": 9,
+      "repetition": 1,
+      "reported_usage": {
+        "input_tokens": 4313,
+        "output_tokens": 900
+      },
+      "root_cause_correct": false,
+      "run_id": "d72238e5-3f3c-43e5-bc81-39641100dd1b",
+      "scenario_id": "dependency-latency",
+      "schema_version": 1,
+      "seed": 73,
+      "status": "incomplete",
+      "strategy": "single-pass",
+      "tool_calls": 9,
+      "total_citations": 0,
+      "usage": {
+        "input_tokens": 4313,
+        "output_tokens": 900
+      },
+      "valid_citations": 0
+    },
+    {
+      "affected_services_correct": false,
+      "benchmark_id": "b4585ca8-26f0-46e4-8a36-7222ca79e6f1",
+      "dataset_id": "3cc8aa9c0bf84e819cf0a705580b6de5",
+      "estimated_cost_nanos": 1243200,
+      "evidence_count": 6,
+      "evidence_supported": null,
+      "expected_services": [
+        "payment-service"
+      ],
+      "failure_reason": "insufficient_evidence",
+      "latency_ms": 18055.691,
+      "manifest_sha256": "97ca2e504700ab389a9a6bb9fb9bbd76d594e8cdafcc0c31b3592a6379ba8776",
+      "model_calls": 8,
+      "model_requested": "gpt-6-luna",
+      "models_reported": [
+        "gpt-6-luna"
+      ],
+      "predicted_cause": null,
+      "predicted_services": [],
+      "productive_tool_calls": 6,
+      "repetition": 1,
+      "reported_usage": {
+        "input_tokens": 6482,
+        "output_tokens": 1190
+      },
+      "root_cause_correct": false,
+      "run_id": "ab76372c-60bd-4ad2-832a-5d9cd60a9b44",
+      "scenario_id": "dependency-latency",
+      "schema_version": 1,
+      "seed": 73,
+      "status": "incomplete",
+      "strategy": "agent",
+      "tool_calls": 6,
+      "total_citations": 5,
+      "usage": {
+        "input_tokens": 6482,
+        "output_tokens": 1190
+      },
+      "valid_citations": 5
+    },
+    {
+      "affected_services_correct": true,
+      "benchmark_id": "b4585ca8-26f0-46e4-8a36-7222ca79e6f1",
+      "dataset_id": "edad241d54a04accabe09d3ca77d89ae",
+      "estimated_cost_nanos": 0,
+      "evidence_count": 46,
+      "evidence_supported": true,
+      "expected_services": [
+        "api-gateway",
+        "inventory-service",
+        "order-service",
+        "payment-service"
+      ],
+      "failure_reason": null,
+      "latency_ms": 2.074,
+      "manifest_sha256": "8ecbcec774b9a32b94bc144f610e46b15e07642a3beccb45bfa84e4da5c5ad05",
+      "model_calls": 0,
+      "model_requested": null,
+      "models_reported": [],
+      "predicted_cause": "increased-load",
+      "predicted_services": [
+        "api-gateway",
+        "inventory-service",
+        "order-service",
+        "payment-service"
+      ],
+      "productive_tool_calls": 9,
+      "repetition": 1,
+      "reported_usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "root_cause_correct": true,
+      "run_id": "52211742-443d-4305-affc-8370c8e85582",
+      "scenario_id": "increased-load",
+      "schema_version": 1,
+      "seed": 73,
+      "status": "complete",
+      "strategy": "rules",
+      "tool_calls": 9,
+      "total_citations": 3,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "valid_citations": 3
+    },
+    {
+      "affected_services_correct": false,
+      "benchmark_id": "b4585ca8-26f0-46e4-8a36-7222ca79e6f1",
+      "dataset_id": "edad241d54a04accabe09d3ca77d89ae",
+      "estimated_cost_nanos": 848400,
+      "evidence_count": 46,
+      "evidence_supported": null,
+      "expected_services": [
+        "api-gateway",
+        "inventory-service",
+        "order-service",
+        "payment-service"
+      ],
+      "failure_reason": "insufficient_evidence",
+      "latency_ms": 5286.101,
+      "manifest_sha256": "8ecbcec774b9a32b94bc144f610e46b15e07642a3beccb45bfa84e4da5c5ad05",
+      "model_calls": 1,
+      "model_requested": "gpt-6-luna",
+      "models_reported": [
+        "gpt-6-luna"
+      ],
+      "predicted_cause": null,
+      "predicted_services": [],
+      "productive_tool_calls": 9,
+      "repetition": 1,
+      "reported_usage": {
+        "input_tokens": 5149,
+        "output_tokens": 667
+      },
+      "root_cause_correct": false,
+      "run_id": "be0047c3-275a-4463-90e2-7634cf89762b",
+      "scenario_id": "increased-load",
+      "schema_version": 1,
+      "seed": 73,
+      "status": "incomplete",
+      "strategy": "single-pass",
+      "tool_calls": 9,
+      "total_citations": 10,
+      "usage": {
+        "input_tokens": 5149,
+        "output_tokens": 667
+      },
+      "valid_citations": 10
+    },
+    {
+      "affected_services_correct": false,
+      "benchmark_id": "b4585ca8-26f0-46e4-8a36-7222ca79e6f1",
+      "dataset_id": "edad241d54a04accabe09d3ca77d89ae",
+      "estimated_cost_nanos": 1351000,
+      "evidence_count": 6,
+      "evidence_supported": null,
+      "expected_services": [
+        "api-gateway",
+        "inventory-service",
+        "order-service",
+        "payment-service"
+      ],
+      "failure_reason": "insufficient_evidence",
+      "latency_ms": 19278.276,
+      "manifest_sha256": "8ecbcec774b9a32b94bc144f610e46b15e07642a3beccb45bfa84e4da5c5ad05",
+      "model_calls": 8,
+      "model_requested": "gpt-6-luna",
+      "models_reported": [
+        "gpt-6-luna"
+      ],
+      "predicted_cause": null,
+      "predicted_services": [],
+      "productive_tool_calls": 6,
+      "repetition": 1,
+      "reported_usage": {
+        "input_tokens": 6430,
+        "output_tokens": 1416
+      },
+      "root_cause_correct": false,
+      "run_id": "f8a7a18f-b7b6-4764-9288-6db9826d3b0d",
+      "scenario_id": "increased-load",
+      "schema_version": 1,
+      "seed": 73,
+      "status": "incomplete",
+      "strategy": "agent",
+      "tool_calls": 6,
+      "total_citations": 5,
+      "usage": {
+        "input_tokens": 6430,
+        "output_tokens": 1416
+      },
+      "valid_citations": 5
+    },
+    {
+      "affected_services_correct": true,
+      "benchmark_id": "b4585ca8-26f0-46e4-8a36-7222ca79e6f1",
+      "dataset_id": "94dbb87ece284894b1fc61dd22cd4420",
+      "estimated_cost_nanos": 0,
+      "evidence_count": 28,
+      "evidence_supported": true,
+      "expected_services": [
+        "inventory-service"
+      ],
+      "failure_reason": null,
+      "latency_ms": 1.831,
+      "manifest_sha256": "558d9abc571dda7bed9b1ed278a1049673e628d2d183d6b4e9b0e802e045deb5",
+      "model_calls": 0,
+      "model_requested": null,
+      "models_reported": [],
+      "predicted_cause": "service-failure",
+      "predicted_services": [
+        "inventory-service"
+      ],
+      "productive_tool_calls": 8,
+      "repetition": 1,
+      "reported_usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "root_cause_correct": true,
+      "run_id": "f8962fbe-2884-4f9d-bac0-6e63be8926ca",
+      "scenario_id": "service-failure",
+      "schema_version": 1,
+      "seed": 73,
+      "status": "complete",
+      "strategy": "rules",
+      "tool_calls": 9,
+      "total_citations": 2,
+      "usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "valid_citations": 2
+    },
+    {
+      "affected_services_correct": false,
+      "benchmark_id": "b4585ca8-26f0-46e4-8a36-7222ca79e6f1",
+      "dataset_id": "94dbb87ece284894b1fc61dd22cd4420",
+      "estimated_cost_nanos": 760300,
+      "evidence_count": 28,
+      "evidence_supported": true,
+      "expected_services": [
+        "inventory-service"
+      ],
+      "failure_reason": "insufficient_evidence",
+      "latency_ms": 5657.341,
+      "manifest_sha256": "558d9abc571dda7bed9b1ed278a1049673e628d2d183d6b4e9b0e802e045deb5",
+      "model_calls": 1,
+      "model_requested": "gpt-6-luna",
+      "models_reported": [
+        "gpt-6-luna"
+      ],
+      "predicted_cause": "service-failure",
+      "predicted_services": [
+        "inventory-service"
+      ],
+      "productive_tool_calls": 8,
+      "repetition": 1,
+      "reported_usage": {
+        "input_tokens": 3378,
+        "output_tokens": 845
+      },
+      "root_cause_correct": false,
+      "run_id": "ac1dbe9b-a9a4-404e-85f0-5786833f96e3",
+      "scenario_id": "service-failure",
+      "schema_version": 1,
+      "seed": 73,
+      "status": "incomplete",
+      "strategy": "single-pass",
+      "tool_calls": 9,
+      "total_citations": 18,
+      "usage": {
+        "input_tokens": 3378,
+        "output_tokens": 845
+      },
+      "valid_citations": 18
+    },
+    {
+      "affected_services_correct": false,
+      "benchmark_id": "b4585ca8-26f0-46e4-8a36-7222ca79e6f1",
+      "dataset_id": "94dbb87ece284894b1fc61dd22cd4420",
+      "estimated_cost_nanos": 1664000,
+      "evidence_count": 13,
+      "evidence_supported": null,
+      "expected_services": [
+        "inventory-service"
+      ],
+      "failure_reason": "model_incomplete",
+      "latency_ms": 20425.519,
+      "manifest_sha256": "558d9abc571dda7bed9b1ed278a1049673e628d2d183d6b4e9b0e802e045deb5",
+      "model_calls": 8,
+      "model_requested": "gpt-6-luna",
+      "models_reported": [
+        "gpt-6-luna"
+      ],
+      "predicted_cause": null,
+      "predicted_services": [],
+      "productive_tool_calls": 6,
+      "repetition": 1,
+      "reported_usage": {
+        "input_tokens": 7790,
+        "output_tokens": 1770
+      },
+      "root_cause_correct": false,
+      "run_id": "65999258-cc7b-4678-a332-0ae0d2f2d986",
+      "scenario_id": "service-failure",
+      "schema_version": 1,
+      "seed": 73,
+      "status": "incomplete",
+      "strategy": "agent",
+      "tool_calls": 6,
+      "total_citations": 0,
+      "usage": {
+        "input_tokens": 7790,
+        "output_tokens": 1770
+      },
+      "valid_citations": 0
+    }
+  ],
+  "scenario_count": 6,
+  "schema_version": 1
+}

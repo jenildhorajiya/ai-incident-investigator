@@ -37,7 +37,7 @@ from .models import (
     Stage,
     Usage,
 )
-from .responses import InvestigationModel, ModelFailure
+from .responses import InvestigationModel, ModelFailure, output_allowance
 from .store import SnapshotStore
 
 logger = logging.getLogger(__name__)
@@ -234,7 +234,9 @@ class Investigator:
             try:
                 async with asyncio.timeout(self._remaining(state)):
                     input_tokens = await self.model.count(prompt, schema)
-                    output_tokens = self._output_allowance(state, input_tokens)
+                    output_tokens = output_allowance(
+                        state.limits, state.pricing, state.charged, input_tokens
+                    )
                     reserved = Usage(
                         input_tokens=input_tokens, output_tokens=output_tokens
                     )
@@ -298,22 +300,6 @@ class Investigator:
             if not retryable or time_ns() >= state.deadline_ns:
                 return state, None
         return state, None
-
-    @staticmethod
-    def _output_allowance(state: InvestigationState, input_tokens: int) -> int:
-        if not 0 < input_tokens <= state.limits.input_tokens:
-            raise ModelFailure("input_token_budget")
-        token_room = state.limits.total_tokens - state.charged.total - input_tokens
-        if token_room < 16:
-            raise ModelFailure("total_token_budget")
-        cost_room = (
-            state.limits.cost_nanos
-            - state.pricing.cost(state.charged)
-            - input_tokens * state.pricing.input_nanos
-        ) // state.pricing.output_nanos
-        if cost_room < 16:
-            raise ModelFailure("cost_budget")
-        return min(state.limits.output_tokens, token_room, cost_room)
 
     async def _interpret(self, node: GraphState) -> GraphState:
         state = await self._step(node["run"])

@@ -71,11 +71,12 @@ Implement one explicitly requested phase at a time. Start with the smallest end-
 - **Acceptance** A runbook can be ingested again without duplicate active chunks, and changed content can be updated with citations that identify a version and section. Test metadata filtering, RRF ordering, and source resolution. Produce measured Recall@K for the judged set and record the indexing and model configuration. Keep public replay independent of the embedding API.
 - **Verification** The [Phase 5 guide](phase-5.md) records PostgreSQL integration results and measured Recall@K for keyword search, offline fixture-vector search, and live OpenAI hybrid search.
 
-### Phase 6 — AI evaluation framework
+### Phase 6 — AI evaluation framework · complete locally
 
 - **Dependencies** Phases 2 through 5.
 - **Deliverables** Implement reproducible runs against held-out, labeled incident captures. Compare a rules-based baseline, a single-pass LLM fed a documented fixed evidence bundle, and the agentic system. Define input and retrieval access per baseline, and record exact model identifiers, configuration, dataset and revision IDs, repetition counts, and any protocol differences.
 - **Acceptance** A documented command emits versioned JSON and CSV with run and scenario IDs, measured results and failure reasons. Report root-cause accuracy, affected-service accuracy, evidence support, citation validity, retrieval Recall@K, completion rate, tool efficiency, latency, token usage, and cost. Define scoring denominators, adjudication and aggregation in advance. Report unmeasured metrics as unavailable and include failed runs in completion and cost accounting. Include a deterministic evaluation smoke check in CI. Run paid evaluations explicitly and keep labels outside all system inputs.
+- **Verification** The [Phase 6 guide](phase-6.md) records held-out rules results, deterministic checks, and a completed paid comparison with GPT-6 Luna.
 
 ### Phase 7 — Frontend dashboard
 

@@ -1,0 +1,136 @@
+{
+  "dataset_id": "a22310c4a00f45718d1774c3a7d9cf39",
+  "kind": "development_output_limit_canary",
+  "model_requested": "gpt-6-luna",
+  "per_trial_cost_cap_nanos": 10000000,
+  "pricing": {
+    "input_nanos": 100,
+    "output_nanos": 500
+  },
+  "revision": {
+    "backend_sha256": "712d705eb3bd8bc5f7d87f3eef098394508144e0ea1c773985aab3abb4b0da2e",
+    "git_revision": "05853af1c2c458d01863d29ac7ff29f2392d6f29",
+    "working_tree_dirty": true
+  },
+  "runs": [
+    {
+      "accounted_usage": {
+        "input_tokens": 4309,
+        "output_tokens": 900
+      },
+      "effective_output_tokens": 900,
+      "estimated_cost_nanos": 880900,
+      "evidence_ids": [
+        "9d6e276a0009c2efb4dd2eb4992c92ca",
+        "df8dcaf08b34c8fad877732c2084bede",
+        "713b5bba3cd3a435ed0d0b076ad663a4",
+        "f5830af713a458e845949ac92b35eb22",
+        "87621c4928554b2c8544c0099c0d08c5",
+        "46021529329968bd355ada0f760b6cb3",
+        "75a39c277729be79eb2b5f774cf57bb2",
+        "919a003a41dec9e6a1ebf7261be63724",
+        "277fd56f6094f1bbf9313271273f30a2",
+        "f7819f1e0411f1c5fa85674a99861320",
+        "d37b4ac7ea972d156def9b1c854f5869",
+        "f4d49ede8dc83e9170a07847118d34bc",
+        "3a30bf0c08fa49cedcda05bcb2d49014",
+        "9141ce518be42049f11333ba0c38579e",
+        "558a08deb519237ac7a663ade096a3b7",
+        "72064b7a636553ba47ed7fd49e5e102b",
+        "18f67f6f9e6a5857f2b5f159875210d3",
+        "ed9fe84c375de05724be620270df6a10",
+        "7cf4b4c9b5940a6be3fa95dc48477164",
+        "cba633a3b42b65a5988f5820011b0942",
+        "8dc6767df3dbd58bfaf3d08b4e465a37",
+        "5d9dbc48589a0cd58fa532b150c629ab",
+        "d6cf1b5ff761db78c5c3e0d566198a67",
+        "f944ecca676e1c0f994988bc9808e83e",
+        "009cf32114263d16580a34ca2900743d",
+        "db46316675a20431978cc5ae64172fab",
+        "5b238744cf9714752bf746e6ca5583c1",
+        "a102dfefbeaf8c17c9bfe699ae01dc74",
+        "a2b357c5a65f77941a0ba8ee009153ed",
+        "c3ad3541a7218ee37331d88443a74b2a",
+        "c19dce2f736faf5e364c9f7966a8fb36",
+        "d01d658416a8d9d7caae746feadc135c",
+        "9c63710a15491bd550954bf30dc2c2dc",
+        "10a6d0ec0477d552658f8883fb58d5e2",
+        "9b4e7d6eea86adcb3426caddf0deb4ef",
+        "c66ab8acd6c95a2bf23a3a093ae0dc8d",
+        "1d8e57588d7040c79f38048b2978d462",
+        "f32cba881ce6910036eaa70a37da29e0"
+      ],
+      "failure_reason": "model_output_limit",
+      "models_reported": [
+        "gpt-6-luna"
+      ],
+      "reported_usage": {
+        "input_tokens": 4309,
+        "output_tokens": 900
+      },
+      "requested_output_tokens": 900,
+      "run_id": "be810dae-2c87-4460-af6c-5bcbef29887d",
+      "status": "incomplete"
+    },
+    {
+      "accounted_usage": {
+        "input_tokens": 4309,
+        "output_tokens": 1166
+      },
+      "effective_output_tokens": 1800,
+      "estimated_cost_nanos": 1013900,
+      "evidence_ids": [
+        "9d6e276a0009c2efb4dd2eb4992c92ca",
+        "df8dcaf08b34c8fad877732c2084bede",
+        "713b5bba3cd3a435ed0d0b076ad663a4",
+        "f5830af713a458e845949ac92b35eb22",
+        "87621c4928554b2c8544c0099c0d08c5",
+        "46021529329968bd355ada0f760b6cb3",
+        "75a39c277729be79eb2b5f774cf57bb2",
+        "919a003a41dec9e6a1ebf7261be63724",
+        "277fd56f6094f1bbf9313271273f30a2",
+        "f7819f1e0411f1c5fa85674a99861320",
+        "d37b4ac7ea972d156def9b1c854f5869",
+        "f4d49ede8dc83e9170a07847118d34bc",
+        "3a30bf0c08fa49cedcda05bcb2d49014",
+        "9141ce518be42049f11333ba0c38579e",
+        "558a08deb519237ac7a663ade096a3b7",
+        "72064b7a636553ba47ed7fd49e5e102b",
+        "18f67f6f9e6a5857f2b5f159875210d3",
+        "ed9fe84c375de05724be620270df6a10",
+        "7cf4b4c9b5940a6be3fa95dc48477164",
+        "cba633a3b42b65a5988f5820011b0942",
+        "8dc6767df3dbd58bfaf3d08b4e465a37",
+        "5d9dbc48589a0cd58fa532b150c629ab",
+        "d6cf1b5ff761db78c5c3e0d566198a67",
+        "f944ecca676e1c0f994988bc9808e83e",
+        "009cf32114263d16580a34ca2900743d",
+        "db46316675a20431978cc5ae64172fab",
+        "5b238744cf9714752bf746e6ca5583c1",
+        "a102dfefbeaf8c17c9bfe699ae01dc74",
+        "a2b357c5a65f77941a0ba8ee009153ed",
+        "c3ad3541a7218ee37331d88443a74b2a",
+        "c19dce2f736faf5e364c9f7966a8fb36",
+        "d01d658416a8d9d7caae746feadc135c",
+        "9c63710a15491bd550954bf30dc2c2dc",
+        "10a6d0ec0477d552658f8883fb58d5e2",
+        "9b4e7d6eea86adcb3426caddf0deb4ef",
+        "c66ab8acd6c95a2bf23a3a093ae0dc8d",
+        "1d8e57588d7040c79f38048b2978d462",
+        "f32cba881ce6910036eaa70a37da29e0"
+      ],
+      "failure_reason": null,
+      "models_reported": [
+        "gpt-6-luna"
+      ],
+      "reported_usage": {
+        "input_tokens": 4309,
+        "output_tokens": 1166
+      },
+      "requested_output_tokens": 1800,
+      "run_id": "24cae76e-0adb-45be-8f68-f486e43db024",
+      "status": "complete"
+    }
+  ],
+  "schema_version": 1
+}
