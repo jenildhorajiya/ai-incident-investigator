@@ -1,6 +1,6 @@
 # AI Incident Investigator
 
-Phase 0 provides a FastAPI liveness endpoint and a Next.js page that checks it through a same-origin route.
+Browse captured checkout incidents, inspect cited evidence and execution progress, and review held-out evaluation results in the Next.js dashboard. FastAPI supports private live investigations and provides the original liveness endpoint.
 
 ## Local development
 
@@ -47,6 +47,10 @@ Phase 5 adds versioned runbooks, hybrid PostgreSQL search, and resolvable citati
 ## Incident evaluation
 
 Phase 6 compares rules, a single-pass model, and the LangGraph investigator on held-out captures. See the [evaluation guide](docs/phase-6.md) for the protocol, commands, and measured results.
+
+## Investigation dashboard
+
+Phase 7 adds public replay and benchmark pages, and a private development workflow for live investigations with progress streaming. See the [dashboard guide](docs/phase-7.md) for setup and verification.
 
 ## Checks
 
