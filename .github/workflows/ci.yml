@@ -43,6 +43,15 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm test
+      - name: Verify private dashboard through PostgreSQL
+        run: |
+          POSTGRES_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          export POSTGRES_PASSWORD DASHBOARD_TEST_PRIVATE=1
+          export DATABASE_URL="postgresql://incident:$POSTGRES_PASSWORD@127.0.0.1:15432/incident"
+          trap 'docker compose -f ../../compose.investigation.yaml down --volumes' EXIT
+          docker compose -f ../../compose.investigation.yaml --progress quiet up -d --wait --wait-timeout 70
+          npm test -- --grep "signs in"
 
   checkout-demo:
     runs-on: ubuntu-latest

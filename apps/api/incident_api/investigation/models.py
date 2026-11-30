@@ -12,6 +12,7 @@ from incident_api.telemetry.models import (
     LogEvidence,
     Metric,
     MetricEvidence,
+    ProviderMode,
     Record,
     Service,
     SpanEvidence,
@@ -51,6 +52,7 @@ class InvestigationRequest(Record):
     services: Annotated[tuple[Service, ...], Field(min_length=1, max_length=4)]
     window: TimeWindow
     runbooks: bool = False
+    mode: ProviderMode = "replay"
 
     @field_validator("services")
     @classmethod

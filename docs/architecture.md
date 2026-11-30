@@ -28,6 +28,6 @@ Runbook editions and embeddings live in PostgreSQL. The private retrieval tool f
 
 The evaluation CLI runs three strategies over held-out replay captures. The evaluator scores results using separately stored labels and writes versioned JSON and CSV, including unavailable runs and cost accounting. [ADR 0007](adr/0007-heldout-incident-evaluation.md) records the comparison protocol.
 
-## Planned boundaries
+## Phase 7
 
-The API will own investigation requests and authorization. A bounded LangGraph workflow will coordinate tools through separate live and replay provider interfaces. Tool results will carry provenance and trace IDs. PostgreSQL will store investigation state and support runbook retrieval via full-text search and pgvector. Labeled scenario ground truth will be accessible to evaluation separately from agent-visible evidence. Public replay will run without model API requests, and live investigations will require authentication and quotas.
+Public pages render a reviewed recording projection and aggregate figures from committed benchmarks. Private development accounts can start time- and service-scoped live investigations through a same-origin API proxy. PostgreSQL atomically tracks owner, quota, snapshots, and progress. The browser streams events by sequence and receives evidence and report projections with restricted live fields removed. [ADR 0008](adr/0008-dashboard-public-recordings-and-private-runs.md) covers the data boundary, authentication, and job lifecycle.

@@ -102,7 +102,7 @@ class Investigator:
             state.request.dataset_id != self.dataset_id
             or state.model != self.model.name
         ):
-            raise ValueError("Resume requires the original replay dataset ID and model")
+            raise ValueError("Resume requires the original scope ID and model")
         if state.stage == "done":
             return state
         if state.request.runbooks and self.runbooks is None:
@@ -174,7 +174,20 @@ class Investigator:
     def _prompt(state: InvestigationState) -> str:
         rows = []
         for item in state.evidence:
-            row = item.model_dump(mode="json", exclude={"provenance"})
+            excluded = {"provenance"}
+            if state.request.mode == "live":
+                excluded.update(
+                    {
+                        "message",
+                        "name",
+                        "status_message",
+                        "payment_limit_cents",
+                        "payment_amount_cents",
+                        "span_id",
+                        "parent_span_id",
+                    }
+                )
+            row = item.model_dump(mode="json", exclude=excluded)
             for field in ("message", "name", "status_message", "text"):
                 if row.get(field):
                     row[field] = row[field][: 480 if field == "text" else 240]
@@ -188,7 +201,10 @@ class Investigator:
         return json.dumps(
             {
                 "task": task,
-                "request": state.request.model_dump(mode="json"),
+                "request": state.request.model_dump(
+                    mode="json",
+                    exclude={"mode"} if state.request.mode == "replay" else None,
+                ),
                 "interpretation": (
                     state.interpretation.model_dump(mode="json")
                     if state.interpretation
@@ -409,8 +425,11 @@ class Investigator:
             item
             for item in result.items
             if item.service in state.request.services
-            and item.provenance.mode == "replay"
-            and item.provenance.dataset_id == state.request.dataset_id
+            and item.provenance.mode == state.request.mode
+            and (
+                state.request.mode == "live"
+                or item.provenance.dataset_id == state.request.dataset_id
+            )
             and (
                 not isinstance(item, SpanEvidence)
                 or window.start_ns <= item.start_ns < window.end_ns
