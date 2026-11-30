@@ -1,10 +1,11 @@
 """Durable dashboard ownership, atomic daily quota, and cursor-based reads."""
 
+import shlex
 from pathlib import Path
 from time import time_ns
 from uuid import UUID
 
-from psycopg.conninfo import conninfo_to_dict
+from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
 from incident_api.investigation.models import InvestigationState, ProgressEvent
 from incident_api.investigation.store import (
@@ -13,19 +14,28 @@ from incident_api.investigation.store import (
 )
 
 
-def valid_hosted_dsn(dsn: str) -> bool:
-    """Require direct, certificate-verified hosted database connections."""
-    settings = conninfo_to_dict(dsn)
+class HostedDatabaseConfigError(ValueError):
+    """A database configuration issue safe to report without the DSN."""
+
+
+def hosted_dsn(value: str) -> str:
+    """Normalize Neon's connection formats and require verified TLS."""
+    value = value.strip()
+    if value.startswith("psql "):
+        try:
+            parts = shlex.split(value)
+        except ValueError:
+            raise HostedDatabaseConfigError("invalid connection string") from None
+        if len(parts) != 2:
+            raise HostedDatabaseConfigError("invalid connection string")
+        value = parts[1]
+    if not value.startswith(("postgresql://", "postgres://")):
+        raise HostedDatabaseConfigError("expected a PostgreSQL URL")
+    settings = conninfo_to_dict(value)
     host = settings.get("host", "")
-    return bool(
-        host
-        and "-pooler" not in host
-        and settings.get("sslmode")
-        in {
-            "verify-full",
-            "verify-ca",
-        }
-    )
+    if not host or "," in host or "-pooler" in host:
+        raise HostedDatabaseConfigError("expected a direct database host")
+    return make_conninfo(value, sslmode="verify-full", sslrootcert="system")
 
 
 class QuotaExhausted(Exception):

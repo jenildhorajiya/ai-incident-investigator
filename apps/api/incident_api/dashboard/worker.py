@@ -29,7 +29,7 @@ from incident_api.telemetry.live import (
 )
 
 from .hosted import hosted_mode
-from .store import DashboardStore, valid_hosted_dsn
+from .store import DashboardStore, hosted_dsn
 
 logger = logging.getLogger(__name__)
 
@@ -111,8 +111,10 @@ class LiveRuntime:
                     is not None
                 }
             )
-            if hosted and (not valid_hosted_dsn(dsn) or limits.cost_nanos > budget):
-                return None
+            if hosted:
+                dsn = hosted_dsn(dsn)
+                if limits.cost_nanos > budget:
+                    return None
             endpoints = LiveEndpoints.model_validate(
                 {
                     name: value

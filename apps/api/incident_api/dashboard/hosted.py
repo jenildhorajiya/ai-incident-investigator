@@ -10,11 +10,12 @@ from dataclasses import dataclass
 from urllib.parse import urlencode, urlsplit
 
 import httpx
+import psycopg
 from fastapi import Request, Response
 from pydantic import BaseModel, Field
 
 from .auth import SESSION_SECONDS
-from .store import DashboardStore
+from .store import DashboardStore, hosted_dsn
 
 AUTH_COOKIE = "__Host-incident_session"
 FLOW_COOKIE = "__Host-incident_oauth"
@@ -83,9 +84,13 @@ class HostedSessions:
             ):
                 return None
             return cls(
-                public_origin(), client_id, secret, identities, DashboardStore(dsn)
+                public_origin(),
+                client_id,
+                secret,
+                identities,
+                DashboardStore(hosted_dsn(dsn)),
             )
-        except (KeyError, ValueError):
+        except (KeyError, ValueError, psycopg.Error):
             return None
 
     def authorize(self) -> tuple[str, str]:

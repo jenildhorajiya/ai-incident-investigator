@@ -12,11 +12,17 @@ import pytest
 from dashboard_support import fixture_runtime
 from fastapi.testclient import TestClient
 from investigation_support import new_state
+from psycopg.conninfo import conninfo_to_dict
 
 from incident_api import main
 from incident_api.dashboard import routes
 from incident_api.dashboard.hosted import AUTH_COOKIE, FLOW_COOKIE, HostedSessions
-from incident_api.dashboard.store import DashboardStore, QuotaExhausted
+from incident_api.dashboard.store import (
+    DashboardStore,
+    HostedDatabaseConfigError,
+    QuotaExhausted,
+    hosted_dsn,
+)
 from incident_api.investigation.models import Limits
 from incident_api.main import app
 
@@ -52,13 +58,30 @@ def test_hosted_readiness_reports_database_without_live(monkeypatch) -> None:
     assert calls == ["postgresql://db.example/test?sslmode=verify-full"]
 
 
-def test_hosted_readiness_rejects_unverified_database(monkeypatch) -> None:
+def test_hosted_readiness_rejects_pooler(monkeypatch) -> None:
     monkeypatch.setenv("DASHBOARD_HOSTED", "1")
     monkeypatch.setenv("DASHBOARD_LIVE_ENABLED", "0")
-    monkeypatch.setenv("DATABASE_URL", "postgresql://db.example/test?sslmode=require")
+    monkeypatch.setenv(
+        "DATABASE_URL", "postgresql://db-pooler.example/test?sslmode=require"
+    )
     with TestClient(app, base_url=HOST) as client:
         assert client.get("/readyz").status_code == 503
         assert client.get("/healthz").status_code == 200
+
+
+@pytest.mark.parametrize("prefix,suffix", [("", ""), ("psql '", "'")])
+def test_hosted_dsn_requires_verified_tls(prefix: str, suffix: str) -> None:
+    dsn = hosted_dsn(
+        prefix
+        + "postgresql://db.example/test?sslmode=require&channel_binding=require"
+        + suffix
+    )
+    settings = conninfo_to_dict(dsn)
+    assert settings["sslmode"] == "verify-full"
+    assert settings["sslrootcert"] == "system"
+    assert settings["channel_binding"] == "require"
+    with pytest.raises(HostedDatabaseConfigError):
+        hosted_dsn("psql 'postgresql://db.example/test' -c 'SELECT 1'")
 
 
 def test_misconfigured_hosted_mode_reports_not_ready(monkeypatch) -> None:

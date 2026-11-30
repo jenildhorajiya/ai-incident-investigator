@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from .dashboard.hosted import HostedSessions, hosted_mode
 from .dashboard.routes import router
-from .dashboard.store import DashboardStore, valid_hosted_dsn
+from .dashboard.store import DashboardStore, HostedDatabaseConfigError, hosted_dsn
 from .dashboard.worker import LiveRuntime
 
 
@@ -29,14 +29,33 @@ logger = logging.getLogger(__name__)
 
 
 async def verify_database(dsn: str) -> None:
-    if not valid_hosted_dsn(dsn):
-        raise ValueError("Hosted database requires a direct TLS connection")
-    database = DashboardStore(dsn)
+    database = DashboardStore(hosted_dsn(dsn))
     try:
         await database.migrate()
     except psycopg.OperationalError:
         await asyncio.sleep(1)
         await database.migrate()
+
+
+def database_failure(error: Exception) -> str:
+    if isinstance(error, HostedDatabaseConfigError):
+        return str(error)
+    if isinstance(error, psycopg.errors.InsufficientPrivilege):
+        return "database role cannot apply schema"
+    if isinstance(error, psycopg.ProgrammingError):
+        return "invalid connection or schema configuration"
+    # Provider errors may contain usernames and connection details. Log only
+    # fixed descriptions derived from their diagnostic category.
+    detail = str(error).lower()
+    for keywords, reason in (
+        (("certificate", "sslrootcert", "tls"), "TLS verification failed"),
+        (("authentication", "password", "role"), "database authentication failed"),
+        (("endpoint", "hostname", "timeout", "refused"), "database unreachable"),
+        (("does not exist",), "configured database does not exist"),
+    ):
+        if any(word in detail for word in keywords):
+            return reason
+    return "database connection or schema migration failed"
 
 
 @asynccontextmanager
