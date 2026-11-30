@@ -3,6 +3,7 @@
 import asyncio
 import os
 import secrets
+import ssl
 from dataclasses import replace
 from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
@@ -82,7 +83,9 @@ def test_hosted_dsn_requires_verified_tls(prefix: str, suffix: str) -> None:
     )
     settings = conninfo_to_dict(dsn)
     assert settings["sslmode"] == "verify-full"
-    assert settings["sslrootcert"] == "system"
+    assert settings["sslrootcert"] == (
+        ssl.get_default_verify_paths().cafile or "system"
+    )
     assert settings["channel_binding"] == "require"
     with pytest.raises(HostedDatabaseConfigError):
         hosted_dsn("psql 'postgresql://db.example/test' -c 'SELECT 1'")

@@ -1,6 +1,7 @@
 """Durable dashboard ownership, atomic daily quota, and cursor-based reads."""
 
 import shlex
+import ssl
 from pathlib import Path
 from time import time_ns
 from uuid import UUID
@@ -35,7 +36,10 @@ def hosted_dsn(value: str) -> str:
     host = settings.get("host", "")
     if not host or "," in host or "-pooler" in host:
         raise HostedDatabaseConfigError("expected a direct database host")
-    return make_conninfo(value, sslmode="verify-full", sslrootcert="system")
+    # psycopg's binary wheel can use a different OpenSSL build from Python.
+    # Pass the platform CA bundle explicitly instead of using libpq's defaults.
+    roots = ssl.get_default_verify_paths().cafile or "system"
+    return make_conninfo(value, sslmode="verify-full", sslrootcert=roots)
 
 
 class QuotaExhausted(Exception):

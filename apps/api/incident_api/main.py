@@ -48,7 +48,10 @@ def database_failure(error: Exception) -> str:
     # fixed descriptions derived from their diagnostic category.
     detail = str(error).lower()
     for keywords, reason in (
-        (("certificate", "sslrootcert", "tls"), "TLS verification failed"),
+        (("does not match host name", "hostname mismatch"), "TLS hostname mismatch"),
+        (("root certificate file", "sslrootcert"), "TLS trust store could not load"),
+        (("unable to get", "self-signed certificate"), "TLS issuer is not trusted"),
+        (("certificate", "tls"), "TLS verification failed"),
         (("channel binding",), "database channel binding failed"),
         (("authentication", "password", "role"), "database authentication failed"),
         (("endpoint", "hostname", "timeout", "refused"), "database unreachable"),
