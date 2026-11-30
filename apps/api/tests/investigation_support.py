@@ -15,6 +15,7 @@ from incident_api.investigation.models import (
     Limits,
     Pricing,
     ProgressEvent,
+    RunbookAction,
     Usage,
 )
 from incident_api.investigation.responses import ModelReply
@@ -92,11 +93,15 @@ class ScriptedModel:
                 "objective": "Check for increased duration on the checkout path",
                 "hypotheses": ["Payment calls may account for the duration"],
             }
-        elif schema is Action:
+        elif schema in (Action, RunbookAction):
             tool = next(self.actions)
             output = {"tool": tool, "service": None, "metric": None, "trace_id": None}
-            if tool in {"logs", "metrics"}:
+            if tool in {"logs", "metrics", "runbooks"}:
                 output["service"] = "payment-service"
+            if schema is RunbookAction:
+                output["runbook_query"] = (
+                    "slow authorization" if tool == "runbooks" else None
+                )
             if tool == "metrics":
                 output["metric"] = "latency"
             elif tool == "trace":

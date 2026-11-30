@@ -11,6 +11,8 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, ValidationError
 
+from incident_api.runbooks.documents import digest
+from incident_api.runbooks.models import RunbookSearch, RunbookToolError, SearchQuery
 from incident_api.telemetry.models import (
     LogQuery,
     MetricQuery,
@@ -30,6 +32,8 @@ from .models import (
     PendingCall,
     ProgressEvent,
     Report,
+    RunbookAction,
+    RunbookEvidence,
     Stage,
     Usage,
 )
@@ -52,8 +56,9 @@ TASK = {
     ),
     "report": (
         "Describe likely cause only if its conclusion cites at least two different "
-        "signal kinds. Cite each finding separately. If cause is uncertain, set "
-        "conclusion to null and describe evidence gaps."
+        "telemetry signal kinds. Use runbooks for suggestions and cite their IDs. "
+        "Cite each finding separately. If cause is uncertain, set conclusion to null "
+        "and describe evidence gaps."
     ),
 }
 
@@ -69,11 +74,14 @@ class Investigator:
         model: InvestigationModel,
         store: SnapshotStore,
         dataset_id: str,
+        *,
+        runbooks: RunbookSearch | None = None,
     ) -> None:
         self.provider = provider
         self.model = model
         self.store = store
         self.dataset_id = dataset_id
+        self.runbooks = runbooks
         graph = StateGraph(GraphState)
         graph.add_node("interpret", self._interpret)
         graph.add_node("select", self._select)
@@ -97,6 +105,8 @@ class Investigator:
             raise ValueError("Resume requires the original replay dataset ID and model")
         if state.stage == "done":
             return state
+        if state.request.runbooks and self.runbooks is None:
+            raise ValueError("This run requires a configured runbook search tool")
         if state.pending is not None:
             reserved = state.pending.reserved
             state = await self._persist(
@@ -165,13 +175,19 @@ class Investigator:
         rows = []
         for item in state.evidence:
             row = item.model_dump(mode="json", exclude={"provenance"})
-            for field in ("message", "name", "status_message"):
+            for field in ("message", "name", "status_message", "text"):
                 if row.get(field):
-                    row[field] = row[field][:240]
+                    row[field] = row[field][: 480 if field == "text" else 240]
             rows.append(row)
+        task = TASK[state.stage]
+        if state.stage == "select" and state.request.runbooks:
+            task += (
+                " You may also choose runbooks. Set the service and a short keyword "
+                "query in runbook_query. For other tools set runbook_query to null."
+            )
         return json.dumps(
             {
-                "task": TASK[state.stage],
+                "task": task,
                 "request": state.request.model_dump(mode="json"),
                 "interpretation": (
                     state.interpretation.model_dump(mode="json")
@@ -316,7 +332,8 @@ class Investigator:
             return {"run": state}
         if state.tool_calls >= state.limits.tool_calls:
             return {"run": await self._advance(state, "report")}
-        state, action = await self._model(state, Action)
+        schema = RunbookAction if state.request.runbooks else Action
+        state, action = await self._model(state, schema)
         if action is None:
             return {"run": await self._finish(state, reason=state.last_issue)}
         if not self._allowed(state, action):
@@ -325,7 +342,10 @@ class Investigator:
         return {"run": await self._advance(state, stage, action=action)}
 
     @staticmethod
-    def _allowed(state: InvestigationState, action: Action) -> bool:
+    def _allowed(state: InvestigationState, action: Action | RunbookAction) -> bool:
+        if isinstance(action, RunbookAction) and action.tool != "runbooks":
+            if action.runbook_query is not None:
+                return False
         if action.trace_id is not None and not any(
             getattr(item, "trace_id", None) == action.trace_id
             for item in state.evidence
@@ -342,6 +362,15 @@ class Investigator:
                 return (
                     action.service in state.request.services and action.metric is None
                 )
+            case "runbooks":
+                return (
+                    isinstance(action, RunbookAction)
+                    and state.request.runbooks
+                    and action.service in state.request.services
+                    and action.runbook_query is not None
+                    and action.metric is None
+                    and action.trace_id is None
+                )
             case "trace":
                 return (
                     action.service is None
@@ -356,9 +385,23 @@ class Investigator:
                 )
 
     async def _tool(
-        self, state: InvestigationState, action: Action
+        self, state: InvestigationState, action: Action | RunbookAction
     ) -> tuple[tuple[Evidence, ...], bool]:
         window = state.request.window
+        if action.tool == "runbooks":
+            if self.runbooks is None or not isinstance(action, RunbookAction):
+                raise ValueError("Runbook search is not configured")
+            hits = await self.runbooks.search(
+                SearchQuery(text=action.runbook_query, service=action.service, limit=4)
+            )
+            return tuple(
+                RunbookEvidence(
+                    **hit.model_dump(exclude={"score", "keyword_rank", "vector_rank"}),
+                    evidence_id=digest(hit.citation.model_dump_json())[:32],
+                )
+                for hit in hits[:4]
+                if hit.service == action.service
+            ), len(hits) > 4
         if action.tool == "metrics":
             result = await self.provider.summarize_metric(
                 MetricQuery(service=action.service, metric=action.metric, window=window)
@@ -425,6 +468,9 @@ class Investigator:
                 issue = None if items else "no_tool_evidence"
             except TelemetryToolError as error:
                 issue, retryable = error.detail.code, error.detail.retryable
+            except RunbookToolError as error:
+                issue = f"runbook_{error.code}"
+                retryable = error.code in {"timeout", "unavailable"}
             except TimeoutError:
                 issue = "wall_time_budget"
             evidence = {item.evidence_id: item for item in state.evidence}
@@ -492,10 +538,12 @@ class Investigator:
             return {
                 "run": await self._finish(state, reason="invalid_evidence_citation")
             }
-        sufficient = (
-            draft.conclusion is not None
-            and len({evidence[key].kind for key in draft.conclusion.evidence_ids}) >= 2
+        conclusion_kinds = (
+            {evidence[key].kind for key in draft.conclusion.evidence_ids}
+            if draft.conclusion
+            else set()
         )
+        sufficient = len(conclusion_kinds) >= 2 and "runbook" not in conclusion_kinds
         report = Report(
             status="complete" if sufficient else "incomplete",
             reason=None if sufficient else "insufficient_evidence",

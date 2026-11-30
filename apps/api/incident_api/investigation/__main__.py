@@ -13,6 +13,8 @@ import psycopg
 from openai import AsyncOpenAI
 from pydantic import ValidationError
 
+from incident_api.runbooks.repository import RunbookRepository
+from incident_api.runbooks.service import RunbookRetriever
 from incident_api.telemetry import ReplayTelemetryProvider
 from incident_api.telemetry.models import SECOND_NS, Service, TelemetryToolError
 
@@ -38,6 +40,9 @@ def arguments() -> argparse.Namespace:
     start.add_argument("--window", choices=("baseline", "incident"), default="incident")
     start.add_argument("--question", required=True)
     start.add_argument("--service", choices=list(Service), action="append")
+    start.add_argument(
+        "--runbooks", action="store_true", help="Enable local keyword runbook search"
+    )
     resume = commands.add_parser("resume")
     resume.add_argument("--replay", type=Path, required=True)
     resume.add_argument("--id", type=UUID, required=True)
@@ -47,7 +52,8 @@ def arguments() -> argparse.Namespace:
 
 
 async def execute(args: argparse.Namespace) -> None:
-    database = PostgresInvestigationStore(required("DATABASE_URL"))
+    dsn = required("DATABASE_URL")
+    database = PostgresInvestigationStore(dsn)
     if args.command == "migrate":
         await database.migrate()
         print("Investigation schema is ready.")
@@ -89,6 +95,7 @@ async def execute(args: argparse.Namespace) -> None:
                     dataset_id=provider.dataset_id,
                     services=tuple(args.service or Service),
                     window=provider.recorded_window(args.window),
+                    runbooks=args.runbooks,
                 ),
                 model=required("OPENAI_MODEL"),
                 pricing=Pricing.model_validate(
@@ -113,7 +120,13 @@ async def execute(args: argparse.Namespace) -> None:
         ) as client:
             model = ResponsesModel(client, state.model)
             result = await Investigator(
-                provider, model, session, provider.dataset_id
+                provider,
+                model,
+                session,
+                provider.dataset_id,
+                runbooks=RunbookRetriever(RunbookRepository(dsn))
+                if state.request.runbooks
+                else None,
             ).run(state)
         if result.report is None:
             raise RuntimeError("Investigation did not reach a terminal state")

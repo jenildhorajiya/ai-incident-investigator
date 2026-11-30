@@ -1,0 +1,307 @@
+{
+  "embedding_model": "text-embedding-3-small",
+  "dimensions": 1536,
+  "keyword_index": "GIN, english weighted tsvector",
+  "vector_index": "HNSW, cosine",
+  "candidate_limit_per_lane": 20,
+  "rrf_k": 60,
+  "query_count": 8,
+  "recall_at_k": {
+    "1": 0.9375,
+    "3": 1.0,
+    "5": 1.0
+  },
+  "queries": [
+    {
+      "query_id": "payment-latency",
+      "relevant_sections": [
+        [
+          "payment-authorization",
+          1,
+          "slow-authorization"
+        ]
+      ],
+      "retrieved_sections": [
+        [
+          "payment-authorization",
+          1,
+          "slow-authorization"
+        ],
+        [
+          "payment-authorization",
+          1,
+          "payment-timeout"
+        ],
+        [
+          "payment-authorization",
+          1,
+          "limit-rejections"
+        ]
+      ],
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      }
+    },
+    {
+      "query_id": "payment-configuration",
+      "relevant_sections": [
+        [
+          "payment-authorization",
+          1,
+          "limit-rejections"
+        ]
+      ],
+      "retrieved_sections": [
+        [
+          "payment-authorization",
+          1,
+          "limit-rejections"
+        ],
+        [
+          "gateway-traffic",
+          1,
+          "validation-errors"
+        ],
+        [
+          "payment-authorization",
+          1,
+          "slow-authorization"
+        ],
+        [
+          "payment-authorization",
+          1,
+          "payment-timeout"
+        ],
+        [
+          "gateway-traffic",
+          1,
+          "bad-gateway"
+        ]
+      ],
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      }
+    },
+    {
+      "query_id": "database-saturation",
+      "relevant_sections": [
+        [
+          "inventory-availability",
+          1,
+          "database-pool"
+        ]
+      ],
+      "retrieved_sections": [
+        [
+          "inventory-availability",
+          1,
+          "database-pool"
+        ],
+        [
+          "inventory-availability",
+          1,
+          "cache-fallback"
+        ],
+        [
+          "inventory-availability",
+          1,
+          "unavailable"
+        ]
+      ],
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      }
+    },
+    {
+      "query_id": "cache-fallback",
+      "relevant_sections": [
+        [
+          "inventory-availability",
+          1,
+          "cache-fallback"
+        ]
+      ],
+      "retrieved_sections": [
+        [
+          "inventory-availability",
+          1,
+          "cache-fallback"
+        ],
+        [
+          "inventory-availability",
+          1,
+          "unavailable"
+        ],
+        [
+          "inventory-availability",
+          1,
+          "database-pool"
+        ]
+      ],
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      }
+    },
+    {
+      "query_id": "traffic-spike",
+      "relevant_sections": [
+        [
+          "gateway-traffic",
+          1,
+          "traffic-surge"
+        ]
+      ],
+      "retrieved_sections": [
+        [
+          "gateway-traffic",
+          1,
+          "traffic-surge"
+        ],
+        [
+          "order-orchestration",
+          1,
+          "order-errors"
+        ],
+        [
+          "inventory-availability",
+          1,
+          "unavailable"
+        ],
+        [
+          "inventory-availability",
+          1,
+          "cache-fallback"
+        ],
+        [
+          "gateway-traffic",
+          1,
+          "validation-errors"
+        ]
+      ],
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      }
+    },
+    {
+      "query_id": "missing-payment",
+      "relevant_sections": [
+        [
+          "order-orchestration",
+          1,
+          "missing-payment"
+        ]
+      ],
+      "retrieved_sections": [
+        [
+          "order-orchestration",
+          1,
+          "missing-payment"
+        ],
+        [
+          "order-orchestration",
+          1,
+          "checkout-path"
+        ],
+        [
+          "order-orchestration",
+          1,
+          "order-errors"
+        ]
+      ],
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      }
+    },
+    {
+      "query_id": "upstream-error",
+      "relevant_sections": [
+        [
+          "gateway-traffic",
+          1,
+          "bad-gateway"
+        ],
+        [
+          "inventory-availability",
+          1,
+          "unavailable"
+        ]
+      ],
+      "retrieved_sections": [
+        [
+          "inventory-availability",
+          1,
+          "unavailable"
+        ],
+        [
+          "gateway-traffic",
+          1,
+          "bad-gateway"
+        ],
+        [
+          "gateway-traffic",
+          1,
+          "validation-errors"
+        ],
+        [
+          "inventory-availability",
+          1,
+          "cache-fallback"
+        ],
+        [
+          "inventory-availability",
+          1,
+          "database-pool"
+        ]
+      ],
+      "recall": {
+        "1": 0.5,
+        "3": 1.0,
+        "5": 1.0
+      }
+    },
+    {
+      "query_id": "trace-chain",
+      "relevant_sections": [
+        [
+          "order-orchestration",
+          1,
+          "checkout-path"
+        ]
+      ],
+      "retrieved_sections": [
+        [
+          "order-orchestration",
+          1,
+          "checkout-path"
+        ],
+        [
+          "order-orchestration",
+          1,
+          "missing-payment"
+        ],
+        [
+          "order-orchestration",
+          1,
+          "order-errors"
+        ]
+      ],
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      }
+    }
+  ]
+}

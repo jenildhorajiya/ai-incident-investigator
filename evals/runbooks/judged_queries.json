@@ -1,0 +1,47 @@
+{
+  "queries": [
+    {
+      "id": "payment-latency",
+      "query": {"text": "slow authorization", "service": "payment-service"},
+      "relevant": [{"slug": "payment-authorization", "version": 1, "section": "slow-authorization"}]
+    },
+    {
+      "id": "payment-configuration",
+      "query": {"text": "payment authorization limit rejects 422"},
+      "relevant": [{"slug": "payment-authorization", "version": 1, "section": "limit-rejections"}]
+    },
+    {
+      "id": "database-saturation",
+      "query": {"text": "database pool acquisition timeout", "tags": ["database"]},
+      "relevant": [{"slug": "inventory-availability", "version": 1, "section": "database-pool"}]
+    },
+    {
+      "id": "cache-fallback",
+      "query": {"text": "checkout succeeds with broken cache", "service": "inventory-service"},
+      "relevant": [{"slug": "inventory-availability", "version": 1, "section": "cache-fallback"}]
+    },
+    {
+      "id": "traffic-spike",
+      "query": {"text": "more requests than normal without more failures"},
+      "relevant": [{"slug": "gateway-traffic", "version": 1, "section": "traffic-surge"}]
+    },
+    {
+      "id": "missing-payment",
+      "query": {"text": "missing payment span", "service": "order-service", "tags": ["tracing"]},
+      "relevant": [{"slug": "order-orchestration", "version": 1, "section": "missing-payment"}]
+    },
+    {
+      "id": "upstream-error",
+      "query": {"text": "bad gateway 502 inventory unavailable"},
+      "relevant": [
+        {"slug": "gateway-traffic", "version": 1, "section": "bad-gateway"},
+        {"slug": "inventory-availability", "version": 1, "section": "unavailable"}
+      ]
+    },
+    {
+      "id": "trace-chain",
+      "query": {"text": "link request to dependency by parent span", "tags": ["tracing"]},
+      "relevant": [{"slug": "order-orchestration", "version": 1, "section": "checkout-path"}]
+    }
+  ]
+}
