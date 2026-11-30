@@ -58,6 +58,6 @@ Read Render logs for terminal status, model calls, accounted tokens, and estimat
 ## Release record
 
 - Public replay deployed to [Vercel production](https://ai-incident-investigator-blond.vercel.app) with hosted live settings absent.
-- The Render image built locally. Its health and readiness checks returned 200 and a direct live request returned 404 with hosted live mode disabled.
+- The [Render Free API](https://ai-incident-investigator-api.onrender.com/healthz) deployed from Phase 8 commit `3d571ce`. Hosted health and readiness returned 200. A direct request to the live session endpoint returned 404 with hosted live mode disabled.
 - The local API suite passed 69 tests with PostgreSQL, pgvector, and the saved replay captures. The running Compose telemetry test was skipped in that run. Frontend lint, type checks, build, and four public browser tests passed. PostgreSQL integration tests exercised GitHub OAuth responses with a fixture, verified that a second account could not read or stream an owned run, checked token revocation, and exercised atomic cost limits and run recovery.
 - Hosted OAuth, Neon persistence after an actual Render restart, and paid live requests against a hosted telemetry source require provider configuration and a separate release check.
