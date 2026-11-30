@@ -22,7 +22,7 @@ class HealthResponse(BaseModel):
 
 
 class ReadinessResponse(HealthResponse):
-    database: Literal["ready", "not_configured"]
+    database: Literal["ready", "not_configured", "unavailable"]
 
 
 logger = logging.getLogger(__name__)
@@ -49,6 +49,7 @@ def database_failure(error: Exception) -> str:
     detail = str(error).lower()
     for keywords, reason in (
         (("certificate", "sslrootcert", "tls"), "TLS verification failed"),
+        (("channel binding",), "database channel binding failed"),
         (("authentication", "password", "role"), "database authentication failed"),
         (("endpoint", "hostname", "timeout", "refused"), "database unreachable"),
         (("does not exist",), "configured database does not exist"),
@@ -61,25 +62,25 @@ def database_failure(error: Exception) -> str:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.hosted_ready = True
-    app.state.database_ready = False
+    app.state.database = "not_configured"
     recovery = None
     if hosted_mode():
         dsn = os.getenv("DATABASE_URL", "").strip()
         if dsn:
             try:
                 await verify_database(dsn)
-                app.state.database_ready = True
-            except (ValueError, psycopg.Error):
+                app.state.database = "ready"
+            except (ValueError, psycopg.Error) as error:
                 logger.warning(
-                    "Hosted database configuration or migration check failed."
+                    "Hosted database startup check: %s", database_failure(error)
                 )
-                app.state.hosted_ready = False
+                app.state.database = "unavailable"
         if os.getenv("DASHBOARD_LIVE_ENABLED") == "1":
             live = LiveRuntime.from_env()
             if (
                 live is None
                 or HostedSessions.from_env() is None
-                or not app.state.database_ready
+                or app.state.database != "ready"
             ):
                 app.state.hosted_ready = False
             else:
@@ -122,7 +123,5 @@ async def readyz(request: Request) -> ReadinessResponse:
     if not getattr(request.app.state, "hosted_ready", True):
         raise HTTPException(503, "Hosted service is not ready.")
     return ReadinessResponse(
-        database="ready"
-        if getattr(request.app.state, "database_ready", False)
-        else "not_configured",
+        database=getattr(request.app.state, "database", "not_configured")
     )

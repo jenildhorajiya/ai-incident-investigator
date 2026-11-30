@@ -58,15 +58,19 @@ def test_hosted_readiness_reports_database_without_live(monkeypatch) -> None:
     assert calls == ["postgresql://db.example/test?sslmode=verify-full"]
 
 
-def test_hosted_readiness_rejects_pooler(monkeypatch) -> None:
+def test_hosted_readiness_reports_pooler_without_disabling_replay(
+    monkeypatch, caplog
+) -> None:
     monkeypatch.setenv("DASHBOARD_HOSTED", "1")
     monkeypatch.setenv("DASHBOARD_LIVE_ENABLED", "0")
     monkeypatch.setenv(
         "DATABASE_URL", "postgresql://db-pooler.example/test?sslmode=require"
     )
     with TestClient(app, base_url=HOST) as client:
-        assert client.get("/readyz").status_code == 503
+        assert client.get("/readyz").json()["database"] == "unavailable"
         assert client.get("/healthz").status_code == 200
+    assert "expected a direct database host" in caplog.text
+    assert "db-pooler.example" not in caplog.text
 
 
 @pytest.mark.parametrize("prefix,suffix", [("", ""), ("psql '", "'")])
