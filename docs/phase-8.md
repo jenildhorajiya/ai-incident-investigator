@@ -1,0 +1,63 @@
+# Phase 8 deployment
+
+Vercel serves public replay and benchmarks independently of the API. The live application uses a Render web service and direct Neon PostgreSQL. Hosted live mode starts disabled.
+
+## Deploy public replay
+
+Select Next.js, Node.js 22, and `apps/web` as the Vercel Root Directory. Enable **Include source files outside of the Root Directory** so the build can load the versioned benchmarks from `evals/incidents`. Use the default npm install and Next.js build. Leave the live frontend environment variables unset for a replay-only release. Open the production URL signed out and verify the recording, its citations, and the benchmark figures.
+
+## Configure hosted live mode
+
+1. Create a Neon Free database and an application role in a region near Render. Copy the **direct** PostgreSQL connection URL into the Render secret `DATABASE_URL`. Use `sslmode=verify-full&sslrootcert=system`. The transaction pool does not support the session advisory locks used by the investigator. [Neon connection pooling](https://neon.com/docs/connect/connection-pooling)
+2. On Render, select the GitHub repository and the Phase 8 deployment branch in the [Blueprint](../render.yaml). The Free Docker service builds from `apps/api`, binds to `PORT`, and uses `/readyz` as its health check. Auto-deploy is off. Deploy once with `DASHBOARD_LIVE_ENABLED=0` and check both `/healthz` and `/readyz`.
+3. Register a dedicated GitHub OAuth app. Use the Vercel production origin as the homepage and `https://<frontend-host>/api/live/oauth/callback` as the callback. Enter the client settings directly in Render. The app verifies the GitHub user identity and uses the immutable numeric ID as the run owner. [GitHub OAuth web flow](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#web-application-flow)
+4. Set the remaining Render variables below and enable live mode. The API applies additive schema migrations on startup. The database role must be allowed to create and update its schema. A successful `/readyz` confirms valid settings and startup migrations. For pgvector and runbook ingestion, follow the separate [Phase 5 instructions](phase-5.md).
+5. Redeploy Vercel with the three live server variables below. Use the exact same canonical HTTPS origin in both providers, with no trailing slash.
+
+| Render variable | Value |
+| --- | --- |
+| `DASHBOARD_HOSTED`, `DASHBOARD_LIVE_ENABLED` | `1` for hosted deployment, with live `0` until the settings are complete |
+| `DATABASE_URL` | Neon direct TLS DSN |
+| `DASHBOARD_PUBLIC_ORIGIN` | Canonical frontend HTTPS origin |
+| `DASHBOARD_PROXY_SECRET` | Generated secret of at least 32 characters, shared only with Vercel's server runtime |
+| `GITHUB_OAUTH_CLIENT_ID`, `GITHUB_OAUTH_CLIENT_SECRET` | GitHub OAuth app settings |
+| `DASHBOARD_GITHUB_USER_IDS` | Comma-separated numeric IDs of approved users |
+| `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_INPUT_NANOS_PER_TOKEN`, `OPENAI_OUTPUT_NANOS_PER_TOKEN` | Server-side model and price settings |
+| `INVESTIGATION_COST_NANOS` | Set `10000000` for a $0.01 estimated per-run cap |
+| `DASHBOARD_DAILY_COST_NANOS` | Default `50000000`, or $0.05 maximum reserved estimated usage per UTC day |
+| `DASHBOARD_DAILY_QUOTA`, `DASHBOARD_MAX_ACTIVE` | Defaults are two starts per account per UTC day and two active runs per project |
+| `DASHBOARD_PROMETHEUS_URL`, `DASHBOARD_LOKI_URL`, `DASHBOARD_TEMPO_URL` | Trusted HTTPS query origins for the demo telemetry |
+
+| Vercel server variable | Value |
+| --- | --- |
+| `API_BASE_URL` | Render HTTPS service origin |
+| `DASHBOARD_PUBLIC_ORIGIN` | Canonical frontend HTTPS origin |
+| `DASHBOARD_PROXY_SECRET` | Same secret as Render, saved as sensitive |
+
+Generate the proxy secret locally and enter it in the two dashboards. Render stores a hash of the expiring browser session in PostgreSQL and revokes it on logout. The proxy secret keeps the live API unavailable to direct browser requests. Keep credentials out of chat, source control, and the browser bundle.
+
+## Telemetry, limits, and cost
+
+Compose remains the default local telemetry stack. For hosted telemetry, Grafana Cloud Free can receive synthetic checkout signals using the OpenTelemetry exporter and a separate write policy. Use read policies restricted to the three query services on Render. For each backend, set `DASHBOARD_<BACKEND>_USER` to the Grafana instance ID and `DASHBOARD_<BACKEND>_TOKEN` to its read token. Set a query prefix if the provider uses one. For example, use `DASHBOARD_PROMETHEUS_PREFIX=/api/prom` when the query path is `/api/prom/api/v1/query_range`. Verify checkout service labels, request counters, logs, and trace IDs in Grafana before spending on a live model run. [Grafana Cloud data source credentials](https://grafana.com/docs/grafana-cloud/platform/security-and-account-management/security-and-access/authentication-and-permissions/access-policies/manage-cloud-data-source-credentials/)
+
+| Service | Published limits checked during Phase 8 |
+| --- | --- |
+| Vercel Hobby | Intended for personal use. The project declares a 60-second live proxy limit and streams rotate every 20 seconds. [Hobby plan](https://vercel.com/docs/plans/hobby) · [Function duration](https://vercel.com/docs/functions/configuring-functions/duration) |
+| Render Free | 750 workspace hours per month. The service idles after 15 minutes, takes roughly a minute to wake, and has an ephemeral filesystem. [Render Free](https://render.com/docs/free) |
+| Neon Free | 100 CU-hours and 5 GB network transfer per project, 1 GB per project within the account storage allowance, and scale-to-zero after five minutes. [Neon plans](https://neon.com/docs/introduction/plans) |
+| Optional Grafana Cloud Free | 10k metrics, 50 GB logs, and 50 GB traces in the published free allowance. Verify retention for the selected stack. [Grafana Cloud](https://grafana.com/docs/grafana/latest/introduction/grafana-cloud/) |
+
+Read Render logs for terminal status, model calls, accounted tokens, and estimated cost. PostgreSQL holds the full configured per-run allowance against the project cap until the next UTC day. Check billed usage in the OpenAI dashboard. A cold backend can return a retry state while public replay continues serving.
+
+## Release checks and rollback
+
+- Open the replay signed out and follow a report citation. Confirm direct Render requests to the live API are rejected.
+- Use two approved GitHub identities to verify a live run against controlled checkout traffic. Reconnect SSE and check that it resumes by sequence. Confirm a different user receives 404 for that run's report and stream. Test quota exhaustion and check the stored report after a Render restart.
+- To stop paid work, set `DASHBOARD_LIVE_ENABLED=0` and redeploy Render. Roll back application builds with provider deployment history. Keep Neon data and its additive tables in place. Recheck public replay and the health endpoints after rollback.
+
+## Release record
+
+- Public replay deployed to [Vercel production](https://ai-incident-investigator-blond.vercel.app) with hosted live settings absent.
+- The Render image built locally. Its health and readiness checks returned 200 and a direct live request returned 404 with hosted live mode disabled.
+- The local API suite passed 69 tests with PostgreSQL, pgvector, and the saved replay captures. The running Compose telemetry test was skipped in that run. Frontend lint, type checks, build, and four public browser tests passed. PostgreSQL integration tests exercised GitHub OAuth responses with a fixture, verified that a second account could not read or stream an owned run, checked token revocation, and exercised atomic cost limits and run recovery.
+- Hosted OAuth, Neon persistence after an actual Render restart, and paid live requests against a hosted telemetry source require provider configuration and a separate release check.

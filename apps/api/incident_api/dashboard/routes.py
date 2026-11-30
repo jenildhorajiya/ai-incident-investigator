@@ -1,5 +1,7 @@
 """Authenticated live controls and bounded, resumable SSE delivery."""
 
+import hmac
+import os
 from asyncio import sleep
 from collections.abc import AsyncIterator, Awaitable, Callable
 from time import monotonic, time_ns
@@ -16,7 +18,7 @@ from fastapi import (
     Response,
 )
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.routing import APIRoute
 from pydantic import Field, StringConstraints
 
@@ -28,6 +30,7 @@ from incident_api.investigation.models import (
 from incident_api.telemetry.models import SECOND_NS, Record, Service, TimeWindow
 
 from .auth import COOKIE, SESSION_SECONDS, DevSessions
+from .hosted import FLOW_COOKIE, HostedSessions, OAuthError, hosted_mode
 from .store import QuotaExhausted
 from .views import RunView, event_view, run_view
 from .worker import LiveRuntime
@@ -38,6 +41,7 @@ class PrivateRoute(APIRoute):
         handler = super().get_route_handler()
 
         async def validate(request: Request) -> Response:
+            private_request(request)
             try:
                 return await handler(request)
             except RequestValidationError:
@@ -46,7 +50,9 @@ class PrivateRoute(APIRoute):
         return validate
 
 
-def sessions() -> DevSessions:
+def sessions() -> DevSessions | None:
+    if hosted_mode():
+        return None
     result = DevSessions.from_env()
     if result is None:
         raise HTTPException(503, "Private live mode is disabled.")
@@ -60,18 +66,51 @@ def runtime() -> LiveRuntime:
     return result
 
 
-SessionConfig = Annotated[DevSessions, Depends(sessions)]
+SessionConfig = Annotated[DevSessions | None, Depends(sessions)]
 
 
-def signed_in(request: Request, config: SessionConfig) -> str:
-    owner = config.owner(request.cookies.get(COOKIE, ""))
-    if owner is None:
+def hosted_sessions() -> HostedSessions:
+    result = HostedSessions.from_env()
+    if result is None:
+        raise HTTPException(503, "Hosted live mode is disabled or unconfigured.")
+    return result
+
+
+async def identity(
+    request: Request,
+    dev: DevSessions | None,
+) -> tuple[str, str] | None:
+    if hosted_mode():
+        try:
+            return await hosted_sessions().identity(request)
+        except psycopg.Error as error:
+            raise HTTPException(503, "Session storage is unavailable.") from error
+    owner = dev.owner(request.cookies.get(COOKIE, "")) if dev else None
+    return (owner, owner) if owner is not None else None
+
+
+async def signed_in(
+    request: Request,
+    dev: SessionConfig,
+) -> tuple[str, str]:
+    result = await identity(request, dev)
+    if result is None:
         raise HTTPException(401, "Sign in to use live investigations.")
-    return owner
+    return result
 
 
 def private_request(request: Request) -> None:
-    if request.headers.get("sec-fetch-site") == "cross-site":
+    if hosted_mode():
+        expected = os.getenv("DASHBOARD_PROXY_SECRET", "")
+        received = request.headers.get("x-incident-proxy-secret", "")
+        if len(expected) < 32 or not hmac.compare_digest(
+            expected.encode(),
+            received.encode(),
+        ):
+            raise HTTPException(404, "Not found.")
+    if request.headers.get(
+        "sec-fetch-site"
+    ) == "cross-site" and not request.url.path.endswith("/oauth/callback"):
         raise HTTPException(403, "Cross-site requests are blocked.")
     content_type = request.headers.get("content-type", "").split(";")[0].lower()
     if request.method == "POST" and content_type != "application/json":
@@ -80,10 +119,10 @@ def private_request(request: Request) -> None:
 
 router = APIRouter(
     prefix="/api/live",
-    dependencies=[Depends(private_request)],
     route_class=PrivateRoute,
 )
-Owner = Annotated[str, Depends(signed_in)]
+Owner = Annotated[tuple[str, str], Depends(signed_in)]
+HostedConfig = Annotated[HostedSessions, Depends(hosted_sessions)]
 Runtime = Annotated[LiveRuntime, Depends(runtime)]
 
 
@@ -104,6 +143,8 @@ class StartRun(Record):
 async def login(
     body: Login, response: Response, config: SessionConfig
 ) -> dict[str, str]:
+    if config is None:
+        raise HTTPException(404, "Not found.")
     if not config.authenticate(body.owner, body.token):
         raise HTTPException(401, "Invalid development credentials.")
     response.set_cookie(
@@ -120,19 +161,68 @@ async def login(
 
 @router.get("/session")
 async def session(owner: Owner) -> dict[str, str]:
-    return {"owner": owner}
+    return {"owner": owner[1]}
+
+
+@router.get("/oauth/start")
+async def oauth_start(config: HostedConfig) -> Response:
+    url, flow = config.authorize()
+    response = RedirectResponse(url, status_code=303)
+    response.set_cookie(
+        FLOW_COOKIE,
+        flow,
+        max_age=300,
+        path="/",
+        httponly=True,
+        secure=True,
+        samesite="lax",
+    )
+    return response
+
+
+@router.get("/oauth/callback")
+async def oauth_callback(
+    request: Request,
+    config: HostedConfig,
+    code: str = "",
+    state: str = "",
+) -> Response:
+    response = RedirectResponse(config.origin + "/investigate", status_code=303)
+    try:
+        profile = await config.exchange(
+            code, state, request.cookies.get(FLOW_COOKIE, "")
+        )
+        await config.issue(request, response, profile)
+    except OAuthError as error:
+        response.headers["location"] += "?auth_error=" + str(error)
+    except psycopg.Error:
+        response.headers["location"] += "?auth_error=session_unavailable"
+    response.delete_cookie(
+        FLOW_COOKIE,
+        path="/",
+        httponly=True,
+        secure=True,
+        samesite="lax",
+    )
+    return response
 
 
 @router.post("/logout", status_code=204)
-async def logout(config: SessionConfig) -> Response:
+async def logout(request: Request, config: SessionConfig) -> Response:
     response = Response(status_code=204)
-    response.delete_cookie(
-        COOKIE,
-        httponly=True,
-        secure=config.secure,
-        samesite="strict",
-        path="/api/live",
-    )
+    if hosted_mode():
+        try:
+            await hosted_sessions().revoke(request, response)
+        except psycopg.Error as error:
+            raise HTTPException(503, "Session storage is unavailable.") from error
+    elif config:
+        response.delete_cookie(
+            COOKIE,
+            httponly=True,
+            secure=config.secure,
+            samesite="strict",
+            path="/api/live",
+        )
     return response
 
 
@@ -160,12 +250,18 @@ async def start(
         deadline_ns=now + live.limits.seconds * SECOND_NS,
     )
     try:
-        await live.store.create_owned(owner, live.quota, state)
+        await live.store.create_owned(
+            owner[0],
+            live.quota,
+            state,
+            daily_cost_nanos=live.daily_cost_nanos,
+            active_limit=live.active_limit,
+        )
     except QuotaExhausted as error:
-        raise HTTPException(429, "Daily investigation quota reached (UTC).") from error
+        raise HTTPException(429, str(error)) from error
     except psycopg.Error as error:
         raise HTTPException(503, "Investigation storage is unavailable.") from error
-    tasks.add_task(live.execute, state)
+    tasks.add_task(live.execute, state.id)
     return {"id": run_id}
 
 
@@ -185,7 +281,7 @@ async def read_run(
 
 @router.get("/runs/{run_id}", response_model=RunView)
 async def get_run(run_id: UUID, owner: Owner, live: Runtime) -> RunView:
-    state, _ = await read_run(live, owner, run_id)
+    state, _ = await read_run(live, owner[0], run_id)
     return run_view(state, expired=time_ns() > state.deadline_ns)
 
 
@@ -203,7 +299,7 @@ async def events(
     ):
         raise HTTPException(400, "Invalid progress cursor.")
     after = int(cursor) if cursor is not None else -1
-    batch = await read_run(live, owner, run_id, after)
+    batch = await read_run(live, owner[0], run_id, after)
     if after > batch[0].revision:
         raise HTTPException(400, "Progress cursor is ahead of this run.")
 
@@ -213,7 +309,12 @@ async def events(
         current = batch
         yield "retry: 1000\n\n"
         while monotonic() < deadline and not await request.is_disconnected():
-            if config.owner(request.cookies.get(COOKIE, "")) != owner:
+            try:
+                current_identity = await identity(request, config)
+            except HTTPException:
+                yield "event: stream-unavailable\ndata: {}\n\n"
+                return
+            if current_identity != owner:
                 yield "event: session-expired\ndata: {}\n\n"
                 return
             state, rows = current
@@ -228,7 +329,7 @@ async def events(
                 return
             await sleep(0.75)
             try:
-                current = await read_run(live, owner, run_id, checkpoint)
+                current = await read_run(live, owner[0], run_id, checkpoint)
             except HTTPException:
                 yield "event: stream-unavailable\ndata: {}\n\n"
                 return

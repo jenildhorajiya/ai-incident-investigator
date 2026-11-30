@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: ai-incident-investigator-api
+    runtime: docker
+    plan: free
+    region: oregon
+    rootDir: apps/api
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /readyz
+    autoDeployTrigger: off
+    envVars:
+      - key: DASHBOARD_HOSTED
+        value: "1"
+      - key: DASHBOARD_LIVE_ENABLED
+        value: "0"

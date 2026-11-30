@@ -3,7 +3,9 @@
 import asyncio
 import json
 import math
-from typing import Any
+import re
+from dataclasses import dataclass
+from typing import Any, Literal
 from urllib.parse import urlencode
 
 import httpx
@@ -62,12 +64,28 @@ class LiveEndpoints(Record):
         return value
 
 
+Backend = Literal["prometheus", "loki", "tempo"]
+
+
+@dataclass(frozen=True, repr=False)
+class BackendAccess:
+    """Trusted deployment settings for one read-only backend."""
+
+    prefix: str = ""
+    auth: httpx.BasicAuth | None = None
+
+    def __post_init__(self) -> None:
+        if self.prefix and not re.fullmatch(r"(?:/[A-Za-z0-9_-]+)+", self.prefix):
+            raise ValueError("Invalid telemetry query prefix")
+
+
 class LiveTelemetryProvider:
     def __init__(
         self,
         endpoints: LiveEndpoints | None = None,
         *,
         timeout_seconds: float = 3.0,
+        access: dict[Backend, BackendAccess] | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         if not 0 < timeout_seconds <= 10:
@@ -76,6 +94,7 @@ class LiveTelemetryProvider:
             )
         self.endpoints = endpoints or LiveEndpoints()
         self.timeout_seconds = timeout_seconds
+        self.access = access or {}
         self._client = httpx.AsyncClient(
             timeout=timeout_seconds,
             follow_redirects=False,
@@ -89,18 +108,24 @@ class LiveTelemetryProvider:
 
     async def _get(
         self,
-        origin: AnyHttpUrl,
+        backend: Backend,
         path: str,
         params: dict[str, str] | None = None,
         *,
         allow_missing: bool = False,
     ) -> dict | None:
-        url = str(origin).rstrip("/") + path
+        origin = getattr(self.endpoints, backend)
+        access = self.access.get(backend, BackendAccess())
+        if access.auth is not None and origin.scheme != "https":
+            raise ValueError("Telemetry credentials require HTTPS")
+        url = str(origin).rstrip("/") + access.prefix + path
         data = bytearray()
         try:
             async with (
                 asyncio.timeout(self.timeout_seconds),
-                self._client.stream("GET", url, params=params) as response,
+                self._client.stream(
+                    "GET", url, params=params, auth=access.auth
+                ) as response,
             ):
                 if allow_missing and response.status_code == 404:
                     return None
@@ -140,7 +165,7 @@ class LiveTelemetryProvider:
         for name in METRIC_NAMES[query.metric]:
             selector = metric_selector(name, query.service)
             params = {"query": selector, "start": start, "end": end, "step": step}
-            document = await self._get(self.endpoints.prometheus, METRIC_PATH, params)
+            document = await self._get("prometheus", METRIC_PATH, params)
             series[name] = checked(
                 lambda document=document: result_rows(document, "matrix")
             )
@@ -164,7 +189,7 @@ class LiveTelemetryProvider:
             "limit": str(query.limit + 1),
             "direction": "backward",
         }
-        document = await self._get(self.endpoints.loki, LOG_PATH, params)
+        document = await self._get("loki", LOG_PATH, params)
         source = Provenance(
             mode="live", backend="loki", locator=LOG_PATH + "?" + urlencode(params)
         )
@@ -174,7 +199,7 @@ class LiveTelemetryProvider:
 
     async def lookup_trace(self, query: TraceQuery) -> ToolResult[SpanEvidence]:
         path = f"/api/traces/{query.trace_id}"
-        document = await self._get(self.endpoints.tempo, path, allow_missing=True)
+        document = await self._get("tempo", path, allow_missing=True)
         if document is None:
             return ToolResult()
         source = Provenance(mode="live", backend="tempo", locator=path)

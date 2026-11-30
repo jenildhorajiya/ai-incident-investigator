@@ -31,3 +31,7 @@ The evaluation CLI runs three strategies over held-out replay captures. The eval
 ## Phase 7
 
 Public pages render a reviewed recording projection and aggregate figures from committed benchmarks. Private development accounts can start time- and service-scoped live investigations through a same-origin API proxy. PostgreSQL atomically tracks owner, quota, snapshots, and progress. The browser streams events by sequence and receives evidence and report projections with restricted live fields removed. [ADR 0008](adr/0008-dashboard-public-recordings-and-private-runs.md) covers the data boundary, authentication, and job lifecycle.
+
+## Phase 8
+
+Vercel prerenders public replay while Render hosts the live API. Direct TLS PostgreSQL supports run recovery and worker locks. The browser uses GitHub sign-in and revocable sessions through the same-origin proxy. PostgreSQL enforces account, project budget, and concurrency limits at admission. [ADR 0009](adr/0009-hosted-replay-and-live-controls.md) describes the hosting and security decisions.

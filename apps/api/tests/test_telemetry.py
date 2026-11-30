@@ -374,3 +374,58 @@ def test_replay_rejects_symlinks_to_labels(replay_root: Path) -> None:
     with pytest.raises(TelemetryToolError) as leaked:
         ReplayTelemetryProvider(replay_root)
     assert leaked.value.detail.code == ErrorCode.INVALID_DATA
+
+
+def test_hosted_access_is_per_backend_and_read_only() -> None:
+    from incident_api.telemetry.live import BackendAccess
+
+    calls = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        calls.append(
+            (
+                request.method,
+                request.url.host,
+                request.url.path,
+                request.headers.get("authorization"),
+            )
+        )
+        result_type = "matrix" if request.url.host == "metrics.example" else "streams"
+        return httpx.Response(
+            200,
+            json={
+                "status": "success",
+                "data": {"resultType": result_type, "result": []},
+            },
+        )
+
+    async def verify() -> None:
+        provider = LiveTelemetryProvider(
+            LiveEndpoints(
+                prometheus="https://metrics.example",
+                loki="https://logs.example",
+            ),
+            access={
+                "prometheus": BackendAccess(
+                    "/api/prom",
+                    httpx.BasicAuth("123", "fixture-token"),
+                )
+            },
+            transport=httpx.MockTransport(respond),
+        )
+        try:
+            await provider.summarize_metric(
+                MetricQuery(
+                    service=Service.GATEWAY, metric=Metric.REQUESTS, window=WINDOW
+                )
+            )
+            await provider.search_logs(LogQuery(service=Service.GATEWAY, window=WINDOW))
+        finally:
+            await provider.aclose()
+
+    asyncio.run(verify())
+    assert calls[0][:3] == ("GET", "metrics.example", "/api/prom/api/v1/query_range")
+    assert calls[0][3] and calls[0][3].startswith("Basic ")
+    assert calls[1] == ("GET", "logs.example", "/loki/api/v1/query_range", None)
+    with pytest.raises(ValueError):
+        BackendAccess("/../redirect")

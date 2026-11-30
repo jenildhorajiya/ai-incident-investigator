@@ -24,11 +24,12 @@ async function call<T>(path: string, body?: object): Promise<T> {
   return value as T;
 }
 
-export function LiveInvestigation() {
+export function LiveInvestigation({ hosted }: { hosted: boolean }) {
   const [owner, setOwner] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [signInAvailable, setSignInAvailable] = useState(true);
   const [runId, setRunId] = useState<string | null>(null);
   const [run, setRun] = useState<Run | null>(null);
   const [events, setEvents] = useState<Progress[]>([]);
@@ -38,17 +39,28 @@ export function LiveInvestigation() {
 
   useEffect(() => {
     let active = true;
+    const errors: Record<string, string> = {
+      access_denied: "This GitHub account is not approved for live investigations.",
+      invalid_state: "The sign-in link expired. Start sign-in again.",
+      provider_unavailable: "GitHub sign-in is temporarily unavailable.",
+      session_unavailable: "The API could not save your session.",
+    };
+    const authError = new URLSearchParams(window.location.search).get("auth_error");
     call<{ owner: string }>("/session").then(({ owner }) => {
       if (!active) return;
       setOwner(owner);
       setRunId(sessionStorage.getItem(remembered));
     }).catch((error: unknown) => {
-      if (active && (!(error instanceof ApiError) || error.status !== 401)) {
-        setMessage(error instanceof Error ? error.message : "Could not check the session.");
+      if (!active) return;
+      if (error instanceof ApiError && error.status === 401) {
+        if (authError && Object.hasOwn(errors, authError)) setMessage(errors[authError]);
+        return;
       }
+      if (hosted) setSignInAvailable(false);
+      setMessage(error instanceof Error ? error.message : "Could not check the session.");
     }).finally(() => { if (active) setReady(true); });
     return () => { active = false; };
-  }, []);
+  }, [hosted]);
 
   useEffect(() => {
     if (!runId || !owner) return;
@@ -182,7 +194,16 @@ export function LiveInvestigation() {
   return (
     <div className="stack">
       <section className="panel">
-        {owner === null ? (
+        {owner === null ? hosted ? (
+          <>
+            <h2>Sign in</h2>
+            {signInAvailable
+              ? <form action="/api/live/oauth/start" method="get">
+                  <button className="button primary" type="submit">Sign in with GitHub</button>
+                </form>
+              : <button className="button secondary" type="button" onClick={() => window.location.reload()}>Retry connection</button>}
+          </>
+        ) : (
           <>
             <h2>Development sign-in</h2>
             <p className="muted">Use a development account configured on the API server.</p>
