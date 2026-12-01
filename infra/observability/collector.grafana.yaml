@@ -1,0 +1,29 @@
+extensions:
+  basicauth/grafana:
+    client_auth:
+      username: ${env:GRAFANA_CLOUD_OTLP_USER}
+      password: ${env:GRAFANA_CLOUD_OTLP_TOKEN}
+
+exporters:
+  otlp_http/grafana:
+    endpoint: ${env:GRAFANA_CLOUD_OTLP_ENDPOINT}
+    tls:
+      insecure: false
+    auth:
+      authenticator: basicauth/grafana
+    timeout: 5s
+    sending_queue:
+      queue_size: 32
+    retry_on_failure:
+      max_interval: 5s
+      max_elapsed_time: 20s
+
+service:
+  extensions: [basicauth/grafana]
+  pipelines:
+    traces:
+      exporters: [otlp_http/tempo, otlp_http/grafana]
+    logs:
+      exporters: [otlp_http/loki, otlp_http/grafana]
+    metrics:
+      exporters: [prometheus, otlp_http/grafana]

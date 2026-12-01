@@ -40,6 +40,14 @@ Generate the proxy secret locally and enter it in the two dashboards. Render sto
 
 ## Telemetry, limits, and cost
 
+The optional [Grafana Compose overlay](../compose.grafana.yaml) sends synthetic checkout metrics, logs, and traces to a Grafana Cloud stack while retaining the local exporters. Copy the [OTLP environment example](../infra/observability/.env.example) to `.env.grafana.local` and fill in the stack's HTTPS OTLP endpoint ending in `/otlp`, its OTLP instance ID, and a token with `metrics:write`, `logs:write`, and `traces:write` for that stack. The ingest token stays on the machine running the checkout demo. The OTLP endpoint, its instance ID, and its write token are distinct from the query settings on Render. Enable the overlay only when you intend to send demo signals to your stack. [Grafana Cloud OTLP ingestion](https://grafana.com/docs/grafana-cloud/send-data/otlp/send-data-otlp/)
+
+```sh
+docker compose --env-file .env.grafana.local -f compose.yaml -f compose.grafana.yaml up -d --build --wait
+```
+
+Return to local-only exports with `docker compose -f compose.yaml up -d --force-recreate otel-collector`.
+
 Compose remains the default local telemetry stack. For hosted telemetry, Grafana Cloud Free can receive synthetic checkout signals using the OpenTelemetry exporter and a separate write policy. Use read policies restricted to the three query services on Render. For each backend, set `DASHBOARD_<BACKEND>_USER` to the Grafana instance ID and `DASHBOARD_<BACKEND>_TOKEN` to its read token. Set a query prefix if the provider uses one. For example, use `DASHBOARD_PROMETHEUS_PREFIX=/api/prom` when the query path is `/api/prom/api/v1/query_range`. Verify checkout service labels, request counters, logs, and trace IDs in Grafana before spending on a live model run. [Grafana Cloud data source credentials](https://grafana.com/docs/grafana-cloud/platform/security-and-account-management/security-and-access/authentication-and-permissions/access-policies/manage-cloud-data-source-credentials/)
 
 | Service | Published limits checked during Phase 8 |
@@ -63,4 +71,5 @@ Read Render logs for terminal status, model calls, accounted tokens, and estimat
 - The [Render Free API](https://ai-incident-investigator-api.onrender.com/healthz) deployed from Phase 8 commit `3d571ce`. Hosted health and readiness returned 200. A direct request to the live session endpoint returned 404 with hosted live mode disabled.
 - The local API suite passed 69 tests with PostgreSQL, pgvector, and the saved replay captures. The running Compose telemetry test was skipped in that run. Frontend lint, type checks, build, and four public browser tests passed. PostgreSQL integration tests exercised GitHub OAuth responses with a fixture, verified that a second account could not read or stream an owned run, checked token revocation, and exercised atomic cost limits and run recovery.
 - After deploying Render commit `a42af45`, hosted readiness returned `{"status":"ok","database":"ready"}`. Render connected to Neon using verified TLS and applied the startup migrations while live mode was disabled. Liveness returned 200 and direct live session access returned 404.
-- Hosted OAuth, persistence of an actual investigation after a Render restart, and paid live requests against a hosted telemetry source still require provider configuration and a release check.
+- Hosted GitHub OAuth passed in the browser with Render commit `a3808a3`. The signed-out Vercel session request returned 401 and the OAuth start returned 303 with the expected callback and PKCE. A direct Render request returned 404. After GitHub authorization, the application displayed the approved account and hid investigation starts while live mode was disabled.
+- Persistence of an actual investigation after a Render restart and paid requests against a hosted telemetry source still require provider configuration and a release check.
