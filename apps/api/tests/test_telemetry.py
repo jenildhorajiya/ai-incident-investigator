@@ -429,3 +429,38 @@ def test_hosted_access_is_per_backend_and_read_only() -> None:
     assert calls[1] == ("GET", "logs.example", "/loki/api/v1/query_range", None)
     with pytest.raises(ValueError):
         BackendAccess("/../redirect")
+
+
+def test_hosted_preflight_checks_all_three_read_apis() -> None:
+    calls: set[str] = set()
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        assert request.method == "GET"
+        calls.add(request.url.path)
+        if request.url.path == "/api/v1/query_range":
+            return httpx.Response(
+                200,
+                json={
+                    "status": "success",
+                    "data": {"resultType": "matrix", "result": []},
+                },
+            )
+        if request.url.path == "/loki/api/v1/query_range":
+            return httpx.Response(403, text="do not expose a provider error")
+        if request.url.path == "/api/search":
+            assert request.url.params["limit"] == "1"
+            assert request.url.params["tags"] == "service.name=api-gateway"
+            return httpx.Response(200, json={"metrics": {}})
+        raise AssertionError("Unexpected telemetry query")
+
+    async def verify() -> None:
+        provider = LiveTelemetryProvider(transport=httpx.MockTransport(respond))
+        try:
+            assert await provider.check_access(WINDOW) == {
+                "loki": "Telemetry backend returned HTTP 403",
+            }
+        finally:
+            await provider.aclose()
+
+    asyncio.run(verify())
+    assert calls == {"/api/v1/query_range", "/loki/api/v1/query_range", "/api/search"}

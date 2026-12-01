@@ -16,12 +16,15 @@ from .models import (
     ErrorCode,
     LogEvidence,
     LogQuery,
+    Metric,
     MetricEvidence,
     MetricQuery,
     Provenance,
     Record,
+    Service,
     SpanEvidence,
     TelemetryToolError,
+    TimeWindow,
     ToolResult,
     TraceQuery,
 )
@@ -145,6 +148,11 @@ class LiveTelemetryProvider:
             raise TelemetryToolError(
                 ErrorCode.TIMEOUT, "Telemetry backend timed out"
             ) from None
+        except httpx.HTTPStatusError as error:
+            raise TelemetryToolError(
+                ErrorCode.UNAVAILABLE,
+                f"Telemetry backend returned HTTP {error.response.status_code}",
+            ) from None
         except httpx.HTTPError:
             raise TelemetryToolError(
                 ErrorCode.UNAVAILABLE, "Telemetry backend request failed"
@@ -153,6 +161,47 @@ class LiveTelemetryProvider:
         if not isinstance(document, dict):
             raise TelemetryToolError(ErrorCode.INVALID_DATA, "Expected a JSON object")
         return document
+
+    async def check_access(self, window: TimeWindow) -> dict[Backend, str]:
+        """Check bounded hands-off queries for host readiness. Return no telemetry."""
+
+        async def tempo() -> None:
+            doc = await self._get(
+                "tempo",
+                "/api/search",
+                {
+                    "tags": f"service.name={Service.GATEWAY}",
+                    "start": str(window.start_ns // SECOND_NS),
+                    "end": str(window.end_ns // SECOND_NS),
+                    "limit": "1",
+                },
+            )
+            if doc is None or (
+                not isinstance(doc.get("traces"), list)
+                and not ("traces" not in doc and isinstance(doc.get("metrics"), dict))
+            ):
+                raise TelemetryToolError(
+                    ErrorCode.INVALID_DATA, "Unexpected search result"
+                )
+
+        results = await asyncio.gather(
+            self.summarize_metric(
+                MetricQuery(
+                    service=Service.GATEWAY, window=window, metric=Metric.REQUESTS
+                )
+            ),
+            self.search_logs(LogQuery(service=Service.GATEWAY, window=window, limit=1)),
+            tempo(),
+            return_exceptions=True,
+        )
+        failures: dict[Backend, str] = {}
+        backends: tuple[Backend, ...] = ("prometheus", "loki", "tempo")
+        for backend, result in zip(backends, results, strict=True):
+            if isinstance(result, TelemetryToolError):
+                failures[backend] = result.detail.message
+            elif isinstance(result, BaseException):
+                raise result
+        return failures
 
     async def summarize_metric(self, query: MetricQuery) -> ToolResult[MetricEvidence]:
         window = query.window

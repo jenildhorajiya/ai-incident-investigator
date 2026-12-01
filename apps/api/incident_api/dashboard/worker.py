@@ -34,6 +34,30 @@ from .store import DashboardStore, hosted_dsn
 logger = logging.getLogger(__name__)
 
 
+def telemetry_settings(
+    *,
+    hosted: bool,
+) -> tuple[LiveEndpoints, dict[Backend, BackendAccess]]:
+    endpoints = LiveEndpoints.model_validate(
+        {
+            name: value
+            for name in LiveEndpoints.model_fields
+            if (value := os.getenv(f"DASHBOARD_{name.upper()}_URL")) is not None
+        }
+    )
+    access = {}
+    for name in get_args(Backend):
+        prefix = os.getenv(f"DASHBOARD_{name.upper()}_PREFIX", "")
+        username = os.getenv(f"DASHBOARD_{name.upper()}_USER", "")
+        token = os.getenv(f"DASHBOARD_{name.upper()}_TOKEN", "")
+        https = getattr(endpoints, name).scheme == "https"
+        if ((hosted or token) and not https) or bool(username) != bool(token):
+            raise ValueError("Invalid telemetry origin or authentication")
+        auth = httpx.BasicAuth(username, token) if token else None
+        access[name] = BackendAccess(prefix, auth)
+    return endpoints, access
+
+
 class Runner(Protocol):
     async def __call__(
         self,
@@ -115,25 +139,7 @@ class LiveRuntime:
                 dsn = hosted_dsn(dsn)
                 if limits.cost_nanos > budget:
                     return None
-            endpoints = LiveEndpoints.model_validate(
-                {
-                    name: value
-                    for name in LiveEndpoints.model_fields
-                    if (value := os.getenv(f"DASHBOARD_{name.upper()}_URL")) is not None
-                }
-            )
-            access = {}
-            for name in get_args(Backend):
-                prefix = os.getenv(f"DASHBOARD_{name.upper()}_PREFIX", "")
-                username = os.getenv(f"DASHBOARD_{name.upper()}_USER", "")
-                token = os.getenv(f"DASHBOARD_{name.upper()}_TOKEN", "")
-                https = getattr(endpoints, name).scheme == "https"
-                if (hosted and not https) or bool(username) != bool(token):
-                    return None
-                if token and not https:
-                    return None
-                auth = httpx.BasicAuth(username, token) if token else None
-                access[name] = BackendAccess(prefix, auth)
+            endpoints, access = telemetry_settings(hosted=hosted)
         except (ValueError, KeyError, psycopg.Error):
             return None
         return cls(

@@ -5,6 +5,7 @@ import logging
 import os
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager, suppress
+from time import time_ns
 from typing import Literal
 
 import psycopg
@@ -14,7 +15,9 @@ from pydantic import BaseModel
 from .dashboard.hosted import HostedSessions, hosted_mode, live_enabled
 from .dashboard.routes import router
 from .dashboard.store import DashboardStore, HostedDatabaseConfigError, hosted_dsn
-from .dashboard.worker import LiveRuntime
+from .dashboard.worker import LiveRuntime, telemetry_settings
+from .telemetry.live import LiveEndpoints, LiveTelemetryProvider
+from .telemetry.models import SECOND_NS, TimeWindow
 
 
 class HealthResponse(BaseModel):
@@ -23,6 +26,7 @@ class HealthResponse(BaseModel):
 
 class ReadinessResponse(HealthResponse):
     database: Literal["ready", "not_configured", "unavailable"]
+    telemetry: Literal["ready", "unavailable"] | None = None
 
 
 logger = logging.getLogger(__name__)
@@ -62,10 +66,30 @@ def database_failure(error: Exception) -> str:
     return "database connection or schema migration failed"
 
 
+async def verify_telemetry() -> Literal["ready", "unavailable"]:
+    try:
+        endpoints, access = telemetry_settings(hosted=True)
+    except ValueError:
+        logger.warning("Hosted telemetry configuration is invalid.")
+        return "unavailable"
+    provider = LiveTelemetryProvider(endpoints, access=access, timeout_seconds=5)
+    try:
+        now = time_ns()
+        failures = await provider.check_access(
+            TimeWindow(start_ns=now - 60 * SECOND_NS, end_ns=now)
+        )
+    finally:
+        await provider.aclose()
+    for backend, reason in failures.items():
+        logger.warning("Hosted telemetry startup check: %s: %s", backend, reason)
+    return "unavailable" if failures else "ready"
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.hosted_ready = True
     app.state.database = "not_configured"
+    app.state.telemetry = None
     recovery = None
     if hosted_mode():
         dsn = os.getenv("DATABASE_URL", "").strip()
@@ -78,12 +102,18 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                     "Hosted database startup check: %s", database_failure(error)
                 )
                 app.state.database = "unavailable"
+        if any(
+            os.getenv(f"DASHBOARD_{name.upper()}_URL")
+            for name in LiveEndpoints.model_fields
+        ):
+            app.state.telemetry = await verify_telemetry()
         if live_enabled():
             live = LiveRuntime.from_env()
             if (
                 live is None
                 or HostedSessions.from_env() is None
                 or app.state.database != "ready"
+                or app.state.telemetry != "ready"
             ):
                 app.state.hosted_ready = False
             else:
@@ -120,11 +150,12 @@ async def healthz() -> HealthResponse:
     return HealthResponse()
 
 
-@app.get("/readyz", response_model=ReadinessResponse)
+@app.get("/readyz", response_model=ReadinessResponse, response_model_exclude_none=True)
 async def readyz(request: Request) -> ReadinessResponse:
     """Report whether the configured service completed its startup checks."""
     if not getattr(request.app.state, "hosted_ready", True):
         raise HTTPException(503, "Hosted service is not ready.")
     return ReadinessResponse(
-        database=getattr(request.app.state, "database", "not_configured")
+        database=getattr(request.app.state, "database", "not_configured"),
+        telemetry=getattr(request.app.state, "telemetry", None),
     )

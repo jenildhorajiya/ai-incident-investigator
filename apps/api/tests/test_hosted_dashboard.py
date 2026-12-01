@@ -292,3 +292,22 @@ def test_hosted_budget_and_recovery_after_reopen() -> None:
                 assert events[-1][1].kind == "finished"
 
     asyncio.run(verify())
+
+
+def test_hosted_readiness_checks_telemetry_without_enabling_live(monkeypatch) -> None:
+    async def verify() -> str:
+        return "ready"
+
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setenv("DASHBOARD_HOSTED", "1")
+    monkeypatch.setenv("DASHBOARD_LIVE_ENABLED", "0")
+    monkeypatch.setenv("DASHBOARD_PROMETHEUS_URL", "https://metrics.example")
+    monkeypatch.setattr(main, "verify_telemetry", verify)
+    with TestClient(app, base_url=HOST) as client:
+        assert client.get("/readyz").json() == {
+            "status": "ok",
+            "database": "not_configured",
+            "telemetry": "ready",
+        }
+        assert client.get(LIVE + "/session").status_code == 404
