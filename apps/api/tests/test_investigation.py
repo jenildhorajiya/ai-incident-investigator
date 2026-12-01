@@ -1,4 +1,5 @@
 import asyncio
+import json
 from time import time_ns
 
 import pytest
@@ -11,7 +12,7 @@ from investigation_support import (
 )
 
 from incident_api.investigation.graph import Investigator
-from incident_api.investigation.models import Limits, Usage
+from incident_api.investigation.models import DraftReport, Limits, Usage
 from incident_api.investigation.responses import ModelFailure
 from incident_api.telemetry.models import (
     SECOND_NS,
@@ -20,6 +21,7 @@ from incident_api.telemetry.models import (
     Metric,
     MetricEvidence,
     Provenance,
+    ProviderMode,
     Service,
     SpanEvidence,
     TelemetryToolError,
@@ -30,9 +32,12 @@ TRACE = "b" * 32
 
 
 class FixtureTelemetry:
-    def __init__(self, *, failures: int = 0, empty: bool = False) -> None:
+    def __init__(
+        self, *, failures: int = 0, empty: bool = False, mode: ProviderMode = "replay"
+    ) -> None:
         self.failures = failures
         self.empty = empty
+        self.mode = mode
         self.calls: list[str] = []
 
     async def summarize_metric(self, query):
@@ -54,7 +59,7 @@ class FixtureTelemetry:
                     value=0.35,
                     unit="seconds",
                     provenance=Provenance(
-                        mode="replay",
+                        mode=self.mode,
                         backend="prometheus",
                         locator="/metrics",
                         dataset_id=CAPTURE_ID,
@@ -77,7 +82,7 @@ class FixtureTelemetry:
                     message="fixture completion",
                     trace_id=TRACE,
                     provenance=Provenance(
-                        mode="replay",
+                        mode=self.mode,
                         backend="loki",
                         locator="/logs",
                         dataset_id=CAPTURE_ID,
@@ -103,7 +108,7 @@ class FixtureTelemetry:
                     span_kind="server",
                     span_status="unset",
                     provenance=Provenance(
-                        mode="replay",
+                        mode=self.mode,
                         backend="tempo",
                         locator="/trace",
                         dataset_id=CAPTURE_ID,
@@ -230,6 +235,38 @@ def test_report_rejects_ids_absent_from_evidence() -> None:
     assert result.report.reason == "invalid_evidence_citation"
     assert result.report.conclusion is None
     assert len(result.evidence) == 3
+
+
+@pytest.mark.parametrize("invalid_citation", [False, True])
+def test_live_report_constrains_citations_and_checks_returned_ids(invalid_citation):
+    class ScopedModel(ScriptedModel):
+        def check_scope(self, prompt, schema):
+            if issubclass(schema, DraftReport):
+                ids = [row["evidence_id"] for row in json.loads(prompt)["evidence"]]
+                assert len(ids) == 3
+                claim = schema.model_json_schema()["$defs"]["Claim"]["properties"]
+                assert claim["evidence_ids"]["items"] == {"type": "string", "enum": ids}
+
+        async def count(self, prompt, schema):
+            self.check_scope(prompt, schema)
+            return await super().count(prompt, schema)
+
+        async def generate(self, prompt, schema, output_tokens):
+            self.check_scope(prompt, schema)
+            return await super().generate(prompt, schema, output_tokens)
+
+    state = new_state()
+    state = state.model_copy(
+        update={"request": state.request.model_copy(update={"mode": "live"})}
+    )
+    model = ScopedModel(invalid_citation=invalid_citation)
+    result, _ = run(FixtureTelemetry(mode="live"), state=state, model=model)
+    if invalid_citation:
+        assert result.report.reason == "invalid_evidence_citation"
+        assert result.report.conclusion is None
+    else:
+        assert result.report.status == "complete"
+        assert result.report.conclusion.evidence_ids == ("1" * 32, "2" * 32, "3" * 32)
 
 
 def test_empty_tools_cannot_produce_a_diagnosis() -> None:

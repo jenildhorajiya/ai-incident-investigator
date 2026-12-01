@@ -77,3 +77,16 @@ Read Render logs for terminal status, model calls, accounted tokens, and estimat
 - One authorized hosted GPT-6 Luna investigation ran against a fresh synthetic Grafana batch with a $0.01 estimated per-run and daily cap. Four baseline checkouts averaged 22.0 ms at the client. Eight controlled latency-scenario checkouts averaged 382.3 ms. The collector reported acknowledgments for 66 metric points, 48 log records, and 84 spans.
 - The hosted run used eight model calls and 10,069 accounted tokens. Render logged an estimated $0.0017013. It queried live telemetry and returned an incomplete report because a model citation failed evidence validation. The report published no diagnosis.
 - The SSE client resumed after event 19 and displayed all 65 events in order without duplicates. After restarting Render, the same signed-in browser retrieved the same run ID and report from Neon. The hosted access checks covered anonymous requests and the direct Render proxy guard. Cross-account and concurrent quota enforcement were verified against local PostgreSQL fixtures. No second hosted investigation was started. Paid starts were disabled after the test and the signed-in dashboard confirmed the switch.
+
+## Release follow-up
+
+- The public dashboard adds [Inventory cache failure](../apps/web/data/inventory-cache-failure.json) from the seed-42 Phase 2 replay. A rules baseline generated the report without a model. Its two Inventory spans and correlated gateway log are available as citations. The export shows only summaries and preserves source references. All four services have Prometheus estimates in both windows. The original Slow checkout capture has incident estimates and insufficient baseline samples.
+- The benchmark page preserves the measured six attempts per strategy in the paid evaluation and explains the incomplete results. The repeated evaluation shows the rules baseline, the sole strategy measured in that run. The separate one-scenario output-limit check in the [Phase 6 results](phase-6.md#development-output-limit-check) remains a development result.
+- Live report generation supplies OpenAI a schema that limits citations to the evidence IDs in that run. The server validates the returned claims and requires evidence from two telemetry signals for a conclusion. The configured token cap is unchanged. Hosted verification of the updated schema still requires an authorized paid run. The signed-in hosted dashboard still has starts disabled.
+- Local verification reproduced the cache export byte for byte. The API suite passed 76 tests with PostgreSQL, pgvector, and replay captures, with two opt-in tests skipped. Ruff, web lint, TypeScript, and the webpack production build passed. Both browser configurations passed five tests and skipped the test for the other configuration. The default Turbopack build could not bind its worker port in this environment.
+
+Regenerate the reviewed cache recording from `apps/api` with the Phase 2 replay directory on disk.
+
+```sh
+uv run --locked python -m incident_api.dashboard.export --rules ../../captures/verified/279213a31a1d48febf75f53a45c27604/replay ../web/data/inventory-cache-failure.json
+```

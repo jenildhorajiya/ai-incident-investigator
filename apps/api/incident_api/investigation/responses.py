@@ -1,12 +1,12 @@
 """Structured OpenAI Responses adapter used by the investigation graph."""
 
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 from openai import APIConnectionError, APIError, APIStatusError, AsyncOpenAI
 from pydantic import BaseModel
 
-from .models import Limits, Pricing, Usage
+from .models import DraftReport, Limits, Pricing, Usage
 
 INSTRUCTIONS = (
     "You are a checkout incident investigator. "
@@ -18,6 +18,23 @@ INSTRUCTIONS = (
     "Use exact evidence IDs for each factual claim. Return a null conclusion if the "
     "evidence cannot support it. Never guess an ID or a cause."
 )
+
+
+def scoped_report_schema(evidence_ids: tuple[str, ...]) -> type[DraftReport]:
+    """Allow only collected evidence IDs in the provider's live report schema."""
+
+    class LiveDraftReport(DraftReport):
+        @classmethod
+        def model_json_schema(cls, **kwargs: Any) -> dict[str, Any]:
+            schema = super().model_json_schema(**kwargs)
+            claim = schema["$defs"]["Claim"]["properties"]
+            claim["evidence_ids"]["items"] = {
+                "type": "string",
+                "enum": list(evidence_ids),
+            }
+            return schema
+
+    return LiveDraftReport
 
 
 @dataclass(frozen=True)

@@ -8,7 +8,7 @@ export default function Investigate() {
     <>
       <header className="page-heading">
         <h1>Live investigation</h1>
-        <p>Sign in to investigate recent checkout activity.</p>
+        <p>Investigate recent checkout activity using live metrics, logs, and traces. Model-powered runs require sign-in and use a daily allowance.</p>
       </header>
       <LiveInvestigation hosted={hosted} />
     </>

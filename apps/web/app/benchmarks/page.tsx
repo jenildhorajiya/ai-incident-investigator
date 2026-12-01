@@ -23,6 +23,9 @@ export default function Benchmarks() {
             <p className="muted">{data.config.model_requested
               ? `${data.config.model_requested} · ${data.config.limits.output_tokens} output-token limit per call · ${data.repetitions} repetition`
               : `${data.repetitions} repetitions · Rules only`}</p>
+            <p className="muted">{source === "heldout-73-paid-v1"
+              ? "Both model strategies ran six times. Three Single Pass responses used the full 900-token allowance. The older run did not record why three LangGraph responses stopped. Of the six other drafts, four had no conclusion and two cited only one telemetry signal for their conclusion."
+              : "This run measured the rules baseline twice on each scenario."}</p>
             <div className="table-scroll">
               <table aria-label={title}>
                 <thead>
@@ -33,6 +36,7 @@ export default function Benchmarks() {
                 <tbody>
                   {Object.entries(strategies).map(([key, label]) => {
                     const score = data.aggregates[key as keyof typeof strategies];
+                    if (score.attempted_runs === 0) return null;
                     return <tr key={key}>
                       <th scope="row">{label}</th><td>{score.attempted_runs}</td>
                       <td>{percent(score.completion_rate)}</td><td>{percent(score.root_cause_accuracy)}</td>

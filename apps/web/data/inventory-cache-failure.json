@@ -1,0 +1,180 @@
+{
+  "id": "279213a31a1d48febf75f53a45c27604",
+  "recorded_at": "2026-11-29T21:58:41+00:00",
+  "comparison": [
+    {
+      "window": "baseline",
+      "id": "937003bfd474dce210506a697e826ece",
+      "kind": "metric",
+      "service": "api-gateway",
+      "source": "prometheus",
+      "label": "latency",
+      "value": 0.010913324800003465,
+      "unit": "seconds",
+      "trace_id": null,
+      "span_id": null,
+      "parent_span_id": null,
+      "artifact": "baseline/metrics.json"
+    },
+    {
+      "window": "incident",
+      "id": "759aa26331da4d90cd338d11f7c17e99",
+      "kind": "metric",
+      "service": "api-gateway",
+      "source": "prometheus",
+      "label": "latency",
+      "value": 0.06675022950000198,
+      "unit": "seconds",
+      "trace_id": null,
+      "span_id": null,
+      "parent_span_id": null,
+      "artifact": "incident/metrics.json"
+    },
+    {
+      "window": "baseline",
+      "id": "182edabd88310d1f423fceb03c329d71",
+      "kind": "metric",
+      "service": "order-service",
+      "source": "prometheus",
+      "label": "latency",
+      "value": 0.006456408600001851,
+      "unit": "seconds",
+      "trace_id": null,
+      "span_id": null,
+      "parent_span_id": null,
+      "artifact": "baseline/metrics.json"
+    },
+    {
+      "window": "incident",
+      "id": "7328d288de3b7ed7f53668e1a3f49fda",
+      "kind": "metric",
+      "service": "order-service",
+      "source": "prometheus",
+      "label": "latency",
+      "value": 0.0613670417500316,
+      "unit": "seconds",
+      "trace_id": null,
+      "span_id": null,
+      "parent_span_id": null,
+      "artifact": "incident/metrics.json"
+    },
+    {
+      "window": "baseline",
+      "id": "6aeceb2527636bd37822d639d5201b01",
+      "kind": "metric",
+      "service": "inventory-service",
+      "source": "prometheus",
+      "label": "latency",
+      "value": 0.0005286417999968762,
+      "unit": "seconds",
+      "trace_id": null,
+      "span_id": null,
+      "parent_span_id": null,
+      "artifact": "baseline/metrics.json"
+    },
+    {
+      "window": "incident",
+      "id": "78c798481a93044387f1aebd8ba17e47",
+      "kind": "metric",
+      "service": "inventory-service",
+      "source": "prometheus",
+      "label": "latency",
+      "value": 0.05450307299997803,
+      "unit": "seconds",
+      "trace_id": null,
+      "span_id": null,
+      "parent_span_id": null,
+      "artifact": "incident/metrics.json"
+    },
+    {
+      "window": "baseline",
+      "id": "cc81d0f8790a4bfba5b7b1c9117d75af",
+      "kind": "metric",
+      "service": "payment-service",
+      "source": "prometheus",
+      "label": "latency",
+      "value": 0.00043784999995750696,
+      "unit": "seconds",
+      "trace_id": null,
+      "span_id": null,
+      "parent_span_id": null,
+      "artifact": "baseline/metrics.json"
+    },
+    {
+      "window": "incident",
+      "id": "02855991563e6cbfcbf7babd81c2967d",
+      "kind": "metric",
+      "service": "payment-service",
+      "source": "prometheus",
+      "label": "latency",
+      "value": 0.000369292000044652,
+      "unit": "seconds",
+      "trace_id": null,
+      "span_id": null,
+      "parent_span_id": null,
+      "artifact": "incident/metrics.json"
+    }
+  ],
+  "question": "Investigate the recorded checkout incident. Identify the most likely cause and directly affected services, and cite the observed evidence.",
+  "model": null,
+  "investigation_id": null,
+  "run": {
+    "status": "finished",
+    "report": {
+      "status": "complete",
+      "reason": null,
+      "conclusion": {
+        "statement": "Inventory cache reads failed and fell back to the database.",
+        "evidence_ids": [
+          "26c7ecfc9ff2f91a3e6fe70f68f970f9",
+          "44fa325719d8d10b1f7411d8b778f30d",
+          "6be8cf5e7f7844cf220cc672fdfbc775"
+        ]
+      },
+      "findings": [],
+      "uncertainties": []
+    },
+    "evidence": [
+      {
+        "id": "26c7ecfc9ff2f91a3e6fe70f68f970f9",
+        "kind": "span",
+        "service": "inventory-service",
+        "source": "tempo",
+        "label": "inventory.cache.read \u00b7 Error",
+        "value": 0.004833,
+        "unit": "ms",
+        "trace_id": "2ddab1f412e028d94d92cff492e9ab83",
+        "span_id": "7b0f7e527113d66a",
+        "parent_span_id": "363b08122a7f310c",
+        "artifact": "incident/traces.json"
+      },
+      {
+        "id": "44fa325719d8d10b1f7411d8b778f30d",
+        "kind": "span",
+        "service": "inventory-service",
+        "source": "tempo",
+        "label": "inventory.database.read",
+        "value": 85.878125,
+        "unit": "ms",
+        "trace_id": "2ddab1f412e028d94d92cff492e9ab83",
+        "span_id": "a772748a51463fb0",
+        "parent_span_id": "363b08122a7f310c",
+        "artifact": "incident/traces.json"
+      },
+      {
+        "id": "6be8cf5e7f7844cf220cc672fdfbc775",
+        "kind": "log",
+        "service": "api-gateway",
+        "source": "loki",
+        "label": "HTTP 200",
+        "value": null,
+        "unit": null,
+        "trace_id": "2ddab1f412e028d94d92cff492e9ab83",
+        "span_id": "f34b2e0d3bd24abd",
+        "parent_span_id": null,
+        "artifact": "incident/logs.json"
+      }
+    ]
+  },
+  "events": []
+}

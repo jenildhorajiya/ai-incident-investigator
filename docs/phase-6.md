@@ -52,7 +52,7 @@ uv run --locked python -m incident_api.evaluation --captures ../../captures/phas
 For a paid comparison, use the same terminal where you configured `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_INPUT_NANOS_PER_TOKEN`, and `OPENAI_OUTPUT_NANOS_PER_TOKEN`. Add `--paid` and an explicit campaign cap in nanodollars. This example allows up to $0.01 per model trial and $0.12 overall for one repetition across six scenarios.
 
 ```sh
-uv run --locked python -m incident_api.evaluation --captures ../../captures/phase6-heldout --output ../../captures/phase6-results/paid --paid --per-run-cost-nanos 10000000 --campaign-cost-nanos 120000000
+uv run --locked python -m incident_api.evaluation --captures ../../captures/phase6-heldout --output ../../captures/phase6-results/paid-v2 --paid --output-tokens 1800 --per-run-cost-nanos 10000000 --campaign-cost-nanos 120000000
 ```
 
 The runner reserves tokens before generation and can leave later trials unavailable if the campaign budget is exhausted. The benchmark writes estimated usage costs from the configured prices. The provider account remains the source for billed charges.
@@ -77,7 +77,13 @@ The [paid JSON](../evals/incidents/heldout-73-paid-v1/results.json) and [paid CS
 | Single-pass | 0/6 | 0/6 | 0/6 | 42/42 | 6.47 s | $0.0051636 |
 | LangGraph | 0/6 | 0/6 | 0/6 | 16/16 | 20.73 s | $0.0092796 |
 
-Each model strategy returned three `model_incomplete` results and three `insufficient_evidence` results. All three single-pass `model_incomplete` attempts used the full 900 output tokens. That run's generic failure code did not distinguish provider reasons. Citation validity measures whether a reference resolves. An incomplete report counts as incorrect even when its draft contains a matching diagnosis. Total estimated model cost was $0.0144432.
+Each model strategy returned three `model_incomplete` results and three `insufficient_evidence` results. All three single-pass `model_incomplete` attempts used the full 900 output tokens, consistent with hitting the output limit. The old artifact stored aggregate output tokens for the agent and a generic provider failure reason. It cannot identify the stop condition for those three agent attempts.
+
+Four of the six `insufficient_evidence` attempts produced findings without a conclusion. Two single-pass drafts proposed a cause and cited valid evidence, but the conclusion cited only one telemetry signal type. One of those drafts labeled the database-saturation case as service failure. The agent's three abstentions each followed collection of six evidence items and the benchmark restricted the agent to the incident window. Citation validity measures whether a reference resolves. An incomplete report counts as incorrect even when its draft contains a matching diagnosis. Total estimated model cost was $0.0144432.
+
+New paid comparisons default to 1,800 output tokens per call, within the trial and campaign cost limits. Both model strategies now receive explicit guidance on citing complementary telemetry, and the graph prompts the agent to gather a second signal when a useful lookup remains. New rows separately identify no conclusion, a missing diagnosis label, and insufficient signal diversity. These changes leave the original JSON and CSV intact. An updated completion rate requires a new paid comparison.
+
+The follow-up passed 76 API tests with recorded captures and eight opt-in tests skipped. A credential-free run over the six original captures produced 18 benchmark rows. The model rows were marked unavailable. Frontend lint, TypeScript, the webpack production build, and five public browser tests passed.
 
 ### Development output-limit check
 

@@ -80,9 +80,12 @@ def evidence_view(item: Evidence) -> EvidenceView:
             trace_id=item.trace_id if replay else None,
             span_id=item.span_id if replay else None,
         )
+    label = item.name if replay else "Service span"
+    if replay and item.span_status == "error":
+        label += " · Error"
     return EvidenceView(
         **fields,
-        label=item.name if replay else "Service span",
+        label=label,
         value=(item.end_ns - item.start_ns) / 1_000_000,
         unit="ms",
         trace_id=item.trace_id if replay else None,

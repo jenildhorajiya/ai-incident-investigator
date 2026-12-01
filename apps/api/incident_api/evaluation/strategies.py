@@ -40,7 +40,11 @@ from .models import EvaluationDraft, Strategy, Task
 DIAGNOSIS = (
     "Output diagnosis.cause using the schema taxonomy, or null if unsupported. "
     "diagnosis.affected_services lists services directly affected by the cause. "
-    "Cite observed evidence IDs in the conclusion and findings."
+    "Cite observed evidence IDs in the conclusion and findings. "
+    "A conclusion needs citations from at least two different telemetry signals "
+    "(metrics, logs, or spans). Correlate them by request, service, or time window. "
+    "Keep the report concise. If the evidence only shows a symptom and cannot "
+    "distinguish a cause, explain the missing evidence in uncertainties."
 )
 
 
@@ -126,17 +130,23 @@ def compact(item: Evidence) -> dict:
 
 def validate_draft(trial: Attempt) -> None:
     draft = trial.draft
-    if draft is None or draft.conclusion is None or draft.diagnosis.cause is None:
-        trial.reason = "insufficient_evidence"
-        return
     rows = trial.bundle.evidence
-    claims = (draft.conclusion, *draft.findings)
+    if draft is None:
+        trial.reason = "missing_report"
+        return
+    claims = (draft.conclusion, *draft.findings) if draft.conclusion else draft.findings
     if any(set(claim.evidence_ids) - rows.keys() for claim in claims):
         trial.reason = "invalid_evidence_citation"
         return
+    if draft.conclusion is None:
+        trial.reason = "no_conclusion"
+        return
+    if draft.diagnosis.cause is None:
+        trial.reason = "missing_diagnosis"
+        return
     kinds = {rows[key].kind for key in draft.conclusion.evidence_ids}
     if len(kinds) < 2 or "runbook" in kinds:
-        trial.reason = "insufficient_evidence"
+        trial.reason = "insufficient_signal_diversity"
         return
     trial.status = "complete"
 
@@ -220,10 +230,14 @@ async def agent(
             and bool(event.evidence_ids)
             for event in store.events
         )
-    if final.report is None or final.report.status != "complete":
-        trial.reason = final.report.reason if final.report else "missing_report"
-    else:
+    if final.report is None:
+        trial.reason = "missing_report"
+    elif final.report.status == "complete" or (
+        final.report.reason == "insufficient_evidence" and trial.draft is not None
+    ):
         validate_draft(trial)
+    else:
+        trial.reason = final.report.reason
 
 
 async def execute_trial(
