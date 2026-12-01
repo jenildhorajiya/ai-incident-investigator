@@ -21,12 +21,15 @@ test("browses a recording, opens citations, and reviews benchmark figures offlin
   await page.getByText("View event timeline").click();
   await expect(page.getByRole("list", { name: "Event timeline" })).toContainText("finished");
   await page.getByRole("link", { name: "Benchmarks", exact: false }).first().click();
-  const model = page.getByRole("table", { name: "Model comparison" });
+  const latest = page.getByRole("table", { name: "Model comparison", exact: true });
+  await expect(latest.getByRole("row", { name: /Single pass/ }).getByRole("cell").nth(1)).toHaveText("83.3%");
+  await expect(latest.getByRole("row", { name: /LangGraph agent/ }).getByRole("cell").nth(1)).toHaveText("16.7%");
+  const model = page.getByRole("table", { name: "Original model comparison", exact: true });
   const agent = model.getByRole("row", { name: /LangGraph agent/ }).getByRole("cell");
   await expect(agent).toHaveText(["6", "0%", "0%", "100%", "20,728.53 ms", "$0.0092796"]);
   const rules = model.getByRole("row", { name: /Rules baseline/ }).getByRole("cell");
   await expect(rules).toHaveText(["6", "100%", "83.3%", "100%", "1.83 ms", "$0"]);
-  await expect(page.getByRole("link", { name: "View JSON artifact" })).toHaveCount(2);
+  await expect(page.getByRole("link", { name: "View JSON artifact" })).toHaveCount(3);
   await expect(page.getByRole("table", { name: "Repeated rules baseline" }).getByRole("row")).toHaveCount(2);
   expect(errors).toEqual([]);
 });
