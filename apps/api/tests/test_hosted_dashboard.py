@@ -5,6 +5,7 @@ import os
 import secrets
 import ssl
 from dataclasses import replace
+from datetime import UTC, datetime, time, timedelta
 from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
@@ -224,6 +225,15 @@ def test_oauth_session_revocation_and_owner_scoping(monkeypatch) -> None:
         assert first.get(path).json()["report"]["status"] == "complete"
         assert second.get(path).status_code == 404
         assert second.get(path + "/events").status_code == 404
+        capped = replace(live, daily_cost_nanos=1, active_limit=20)
+        monkeypatch.setitem(app.dependency_overrides, routes.runtime, lambda: capped)
+        before = datetime.now(UTC)
+        denied = second.post(LIVE + "/runs", json={"question": "Check budget"})
+        assert denied.status_code == 429
+        assert denied.json()["detail"] == "Daily project model budget reached."
+        reset_at = datetime.fromisoformat(denied.json()["reset_at"]).astimezone(UTC)
+        assert reset_at.time() == time(0)
+        assert before < reset_at <= datetime.now(UTC) + timedelta(days=1)
 
         stored_cookie = first.cookies.get(AUTH_COOKIE)
         assert first.post(LIVE + "/logout", json={}).status_code == 204

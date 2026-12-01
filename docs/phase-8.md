@@ -59,6 +59,8 @@ Compose remains the default local telemetry stack. For hosted telemetry, Grafana
 
 Read Render logs for terminal status, model calls, accounted tokens, and estimated cost. PostgreSQL holds the full configured per-run allowance against the project cap until the next UTC day. Check billed usage in the OpenAI dashboard. A cold backend can return a retry state while public replay continues serving.
 
+When the daily project budget is exhausted, the API returns a 429 with the next reset timestamp from PostgreSQL. The live dashboard shows the reset date and time in the viewer’s time zone.
+
 ## Release checks and rollback
 
 - Open the replay signed out and follow a report citation. Confirm direct Render requests to the live API are rejected.

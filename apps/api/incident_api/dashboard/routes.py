@@ -234,13 +234,13 @@ async def logout(request: Request, config: SessionConfig) -> Response:
     return response
 
 
-@router.post("/runs", status_code=202)
+@router.post("/runs", status_code=202, response_model=dict[str, UUID])
 async def start(
     body: StartRun,
     owner: Owner,
     live: Runtime,
     tasks: BackgroundTasks,
-) -> dict[str, UUID]:
+) -> dict[str, UUID] | Response:
     now = time_ns()
     run_id = uuid4()
     state = InvestigationState(
@@ -266,6 +266,11 @@ async def start(
             active_limit=live.active_limit,
         )
     except QuotaExhausted as error:
+        if error.reset_at is not None:
+            return JSONResponse(
+                {"detail": str(error), "reset_at": error.reset_at.isoformat()},
+                status_code=429,
+            )
         raise HTTPException(429, str(error)) from error
     except psycopg.Error as error:
         raise HTTPException(503, "Investigation storage is unavailable.") from error

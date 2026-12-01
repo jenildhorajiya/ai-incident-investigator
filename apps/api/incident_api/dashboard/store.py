@@ -2,6 +2,7 @@
 
 import shlex
 import ssl
+from datetime import datetime
 from pathlib import Path
 from time import time_ns
 from uuid import UUID
@@ -43,7 +44,11 @@ def hosted_dsn(value: str) -> str:
 
 
 class QuotaExhausted(Exception):
-    """The owner has used their allowed number of starts for this UTC day."""
+    """A start exceeded an account or project limit."""
+
+    def __init__(self, message: str, *, reset_at: datetime | None = None) -> None:
+        super().__init__(message)
+        self.reset_at = reset_at
 
 
 class DashboardStore(PostgresInvestigationStore):
@@ -97,7 +102,15 @@ class DashboardStore(PostgresInvestigationStore):
                     ),
                 )
                 if await reservation.fetchone() is None:
-                    raise QuotaExhausted("Daily project model budget reached (UTC).")
+                    reset = await connection.execute(
+                        """SELECT ((now() AT TIME ZONE 'UTC')::date + 1)::timestamp
+                           AT TIME ZONE 'UTC'"""
+                    )
+                    (reset_at,) = await reset.fetchone()
+                    raise QuotaExhausted(
+                        "Daily project model budget reached.",
+                        reset_at=reset_at,
+                    )
             result = await connection.execute(
                 """
                 INSERT INTO dashboard_quota (owner, day, started)

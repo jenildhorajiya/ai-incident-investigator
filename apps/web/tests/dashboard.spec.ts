@@ -56,6 +56,28 @@ test("shows live mode unavailable when the API has no private configuration", as
   await expect(page.getByRole("button", { name: "Start investigation" })).toHaveCount(0);
 });
 
+test.describe("daily project budget", () => {
+  test.use({ locale: "en-US", timezoneId: "America/Phoenix" });
+
+  test("shows the budget reset in the browser's time zone", async ({ page }) => {
+    await page.route("**/api/live/session", (route) =>
+      route.fulfill({ json: { owner: "analyst", can_start: true } }));
+    await page.route("**/api/live/runs", (route) => route.fulfill({
+      status: 429,
+      json: {
+        detail: "Daily project model budget reached.",
+        reset_at: "2026-12-02T00:00:00+00:00",
+      },
+    }));
+    await page.goto("/investigate");
+    await page.getByLabel("Question").fill("Check checkout latency");
+    await page.getByRole("button", { name: "Start investigation" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Daily project model budget reached." })).toHaveText(
+      /Daily project model budget reached\. Resets Dec 1, 2026.*5:00\sPM MST\./,
+    );
+  });
+});
+
 test("signs in, reconnects without duplicate progress, and shows restrictions and quota", async ({ page, request }) => {
   test.skip(process.env.DASHBOARD_TEST_PRIVATE !== "1", "Requires the PostgreSQL-backed test app");
   const denied = await request.post("/api/live/runs", {

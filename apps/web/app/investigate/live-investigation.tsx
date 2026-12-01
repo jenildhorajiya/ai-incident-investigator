@@ -20,7 +20,16 @@ async function call<T>(path: string, body?: object): Promise<T> {
   });
   if (response.status === 204) return undefined as T;
   const value = await response.json();
-  if (!response.ok) throw new ApiError(response.status, value.detail ?? "Live request failed.");
+  if (!response.ok) {
+    const detail = typeof value.detail === "string" ? value.detail : "Live request failed.";
+    const resetAt = response.status === 429 && typeof value.reset_at === "string"
+      ? Date.parse(value.reset_at) : NaN;
+    const reset = Number.isFinite(resetAt) ? new Intl.DateTimeFormat(undefined, {
+      month: "short", day: "numeric", year: "numeric",
+      hour: "numeric", minute: "2-digit", timeZoneName: "short",
+    }).format(resetAt) : null;
+    throw new ApiError(response.status, reset ? `${detail} Resets ${reset}.` : detail);
+  }
   return value as T;
 }
 
