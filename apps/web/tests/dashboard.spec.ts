@@ -68,7 +68,12 @@ test("signs in, reconnects without duplicate progress, and shows restrictions an
   await page.getByLabel("Access token").fill(process.env.DASHBOARD_TEST_TOKEN!);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByLabel("Question").fill("Test progress reconnect");
+  const lookback = page.getByLabel("Lookback window (minutes)");
+  await expect(lookback).toHaveValue("5");
+  await lookback.fill("480");
+  const started = page.waitForRequest((req) => req.method() === "POST" && req.url().endsWith("/api/live/runs"));
   await page.getByRole("button", { name: "Start investigation" }).click();
+  expect((await started).postDataJSON().minutes).toBe(480);
   await page.getByText("View event timeline").click();
   const timeline = page.getByRole("list", { name: "Event timeline" });
   await expect(timeline).toContainText("created");

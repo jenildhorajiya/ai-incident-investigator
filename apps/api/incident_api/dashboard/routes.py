@@ -27,7 +27,13 @@ from incident_api.investigation.models import (
     InvestigationState,
     ProgressEvent,
 )
-from incident_api.telemetry.models import SECOND_NS, Record, Service, TimeWindow
+from incident_api.telemetry.models import (
+    MAX_WINDOW_MINUTES,
+    SECOND_NS,
+    Record,
+    Service,
+    TimeWindow,
+)
 
 from .auth import COOKIE, SESSION_SECONDS, DevSessions
 from .hosted import FLOW_COOKIE, HostedSessions, OAuthError, hosted_mode, live_enabled
@@ -138,7 +144,7 @@ class StartRun(Record):
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)
     ]
     service: Service | None = None
-    minutes: Annotated[int, Field(strict=True, ge=1, le=15)] = 5
+    minutes: Annotated[int, Field(strict=True, ge=1, le=MAX_WINDOW_MINUTES)] = 5
 
 
 @router.post("/session")

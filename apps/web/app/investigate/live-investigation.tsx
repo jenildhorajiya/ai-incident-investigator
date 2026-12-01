@@ -232,8 +232,12 @@ export function LiveInvestigation({ hosted }: { hosted: boolean }) {
                   <option value="">All checkout services</option>
                   {services.map((service) => <option key={service}>{service}</option>)}
                 </select></label>
-                <label>Lookback window (minutes) <input name="minutes" type="number" required min={1} max={15} defaultValue={5} /></label>
+                <label>
+                  Lookback window (minutes)
+                  <input name="minutes" type="number" required min={1} max={480} defaultValue={5} aria-describedby="lookback-limit" />
+                </label>
               </div>
+              <p className="muted" id="lookback-limit">Up to 480 minutes (8 hours). Shorter windows show finer metric detail.</p>
               <button className="button primary" disabled={busy || Boolean(runId && !run?.report)}>Start investigation</button>
             </form>}
           </>

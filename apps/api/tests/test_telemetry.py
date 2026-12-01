@@ -265,7 +265,7 @@ def test_rejects_unauthorized_selectors_and_large_windows() -> None:
             for payload in (
                 {"service": "*"},
                 {"selector": '{service_name=~".+"}'},
-                {"window": {"start_ns": 0, "end_ns": 16 * 60 * SECOND_NS}},
+                {"window": {"start_ns": 0, "end_ns": 8 * 60 * 60 * SECOND_NS + 1}},
                 {"limit": 101},
                 {"trace_id": "../evaluator/labels.json"},
             ):
@@ -290,6 +290,51 @@ def test_rejects_unauthorized_selectors_and_large_windows() -> None:
     ):
         with pytest.raises(ValidationError):
             LiveEndpoints(prometheus=origin)
+
+
+def test_live_eight_hour_queries_keep_sampling_and_result_limits() -> None:
+    window = TimeWindow(start_ns=START, end_ns=START + 8 * 60 * 60 * SECOND_NS)
+    requests = []
+
+    def mock(request: httpx.Request) -> httpx.Response:
+        requests.append(request.url.path)
+        params = request.url.params
+        if request.url.path == "/api/v1/query_range":
+            assert (params["start"], params["end"]) == (
+                "100.000000000",
+                "28900.000000000",
+            )
+            assert params["step"] == "240"
+            kind = "matrix"
+        else:
+            assert request.url.path == "/loki/api/v1/query_range"
+            assert (params["start"], params["end"]) == (
+                str(window.start_ns),
+                str(window.end_ns),
+            )
+            assert params["limit"] == "9"
+            assert params["direction"] == "backward"
+            kind = "streams"
+        return httpx.Response(
+            200, json={"status": "success", "data": {"resultType": kind, "result": []}}
+        )
+
+    async def run() -> None:
+        provider = LiveTelemetryProvider(transport=httpx.MockTransport(mock))
+        try:
+            await provider.summarize_metric(
+                MetricQuery(
+                    service=Service.GATEWAY, window=window, metric=Metric.REQUESTS
+                )
+            )
+            await provider.search_logs(
+                LogQuery(service=Service.GATEWAY, window=window, limit=8)
+            )
+        finally:
+            await provider.aclose()
+
+    asyncio.run(run())
+    assert requests == ["/api/v1/query_range", "/loki/api/v1/query_range"]
 
 
 @pytest.mark.parametrize(

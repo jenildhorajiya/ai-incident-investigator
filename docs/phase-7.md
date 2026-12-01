@@ -37,7 +37,7 @@ uv run --locked python -m incident_api.dashboard.export "$REPLAY_DIR" "$PRIVATE_
    uv run --locked uvicorn incident_api.main:app --host 127.0.0.1 --port 8000
    ```
 
-4. Start Next.js from `apps/web` and open **Live investigation** at [localhost:3000](http://localhost:3000). Sign in, select a service and a window of up to 15 minutes, and start an investigation. The browser displays ordered progress and a terminal report or failure. **Reconnect progress** resumes from the last sequence received.
+4. Start Next.js from `apps/web` and open **Live investigation** at [localhost:3000](http://localhost:3000). Sign in, select a service and a window from one minute to eight hours, and start an investigation. The default is five minutes. The browser displays ordered progress and a terminal report or failure. **Reconnect progress** resumes from the last sequence received.
 
 Accounts receive an hour-long signed HTTP-only session. Run ownership is verified for every report or stream read. Starts consume an atomic daily allowance per account, resetting at midnight UTC. They can incur model usage, including when the result is incomplete. The private dashboard exposes evidence summaries and recorded call statistics. Raw payloads, backend locators, and live trace and span IDs stay server-side.
 

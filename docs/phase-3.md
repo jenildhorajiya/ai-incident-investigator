@@ -8,7 +8,7 @@ The [telemetry package](../apps/api/incident_api/telemetry/) exposes an asynchro
 | `search_logs` | One demo service, a UTC nanosecond window, and an optional exact trace ID | Up to 100 matching entries, newest first |
 | `lookup_trace` | An exact 32-character lowercase hexadecimal trace ID | Up to 200 spans from the allowed demo services, ordered by start time |
 
-Time windows must be positive and at most 15 minutes. Log windows include the start timestamp and exclude the end. Metrics use samples within the requested bounds and account for counter resets. Mean latency divides the observed increase in the duration sum by the observed increase in its matching request count. A new series may first be scraped after a burst, so the sampled delta can be zero despite checkout records. The tool returns an empty latency result when it has no observed count increase. Use Phase 2 request records for exact counts.
+Time windows must be positive and at most eight hours. The live provider increases the Prometheus query step with the window to keep about 120 intervals. An eight-hour window uses a four-minute step, so short spikes can be missed. Log windows include the start timestamp and exclude the end, and live searches return the newest matching entries up to the result limit. Metrics use samples within the requested bounds and account for counter resets. Mean latency divides the observed increase in the duration sum by the observed increase in its matching request count. A new series may first be scraped after a burst, so the sampled delta can be zero despite checkout records. The tool returns an empty latency result when it has no observed count increase. Use Phase 2 request records for exact counts.
 
 ## Limits and Access
 
