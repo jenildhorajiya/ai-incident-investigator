@@ -30,7 +30,7 @@ from incident_api.investigation.models import (
 from incident_api.telemetry.models import SECOND_NS, Record, Service, TimeWindow
 
 from .auth import COOKIE, SESSION_SECONDS, DevSessions
-from .hosted import FLOW_COOKIE, HostedSessions, OAuthError, hosted_mode
+from .hosted import FLOW_COOKIE, HostedSessions, OAuthError, hosted_mode, live_enabled
 from .store import QuotaExhausted
 from .views import RunView, event_view, run_view
 from .worker import LiveRuntime
@@ -60,6 +60,8 @@ def sessions() -> DevSessions | None:
 
 
 def runtime() -> LiveRuntime:
+    if hosted_mode() and not live_enabled():
+        raise HTTPException(503, "Live investigations are disabled.")
     result = LiveRuntime.from_env()
     if result is None:
         raise HTTPException(503, "Live investigation settings are incomplete.")
@@ -72,7 +74,7 @@ SessionConfig = Annotated[DevSessions | None, Depends(sessions)]
 def hosted_sessions() -> HostedSessions:
     result = HostedSessions.from_env()
     if result is None:
-        raise HTTPException(503, "Hosted live mode is disabled or unconfigured.")
+        raise HTTPException(503, "Hosted sign-in is not configured.")
     return result
 
 
@@ -160,8 +162,8 @@ async def login(
 
 
 @router.get("/session")
-async def session(owner: Owner) -> dict[str, str]:
-    return {"owner": owner[1]}
+async def session(owner: Owner) -> dict[str, str | bool]:
+    return {"owner": owner[1], "can_start": not hosted_mode() or live_enabled()}
 
 
 @router.get("/oauth/start")

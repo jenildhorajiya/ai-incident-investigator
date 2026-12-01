@@ -29,6 +29,7 @@ export function LiveInvestigation({ hosted }: { hosted: boolean }) {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [canStart, setCanStart] = useState(!hosted);
   const [signInAvailable, setSignInAvailable] = useState(true);
   const [runId, setRunId] = useState<string | null>(null);
   const [run, setRun] = useState<Run | null>(null);
@@ -46,10 +47,11 @@ export function LiveInvestigation({ hosted }: { hosted: boolean }) {
       session_unavailable: "The API could not save your session.",
     };
     const authError = new URLSearchParams(window.location.search).get("auth_error");
-    call<{ owner: string }>("/session").then(({ owner }) => {
+    call<{ owner: string; can_start: boolean }>("/session").then(({ owner, can_start }) => {
       if (!active) return;
       setOwner(owner);
-      setRunId(sessionStorage.getItem(remembered));
+      setCanStart(can_start);
+      if (can_start) setRunId(sessionStorage.getItem(remembered));
     }).catch((error: unknown) => {
       if (!active) return;
       if (error instanceof ApiError && error.status === 401) {
@@ -216,11 +218,13 @@ export function LiveInvestigation({ hosted }: { hosted: boolean }) {
         ) : (
           <>
             <div className="panel-heading">
-              <h2>Start an investigation</h2>
+              <h2>{canStart ? "Start an investigation" : "Signed in"}</h2>
               <button className="button secondary" onClick={signOut} type="button">Sign out</button>
             </div>
-            <p className="muted">Signed in as {owner}. Starts count toward your daily quota.</p>
-            <form onSubmit={start} className="form">
+            <p className="muted">
+              Signed in as {owner}. {canStart ? "Starts count toward your daily quota." : "Live investigations are disabled."}
+            </p>
+            {canStart && <form onSubmit={start} className="form">
               <label>Question <textarea name="question" rows={3} required maxLength={1000}
                 placeholder="Which service is contributing most to checkout latency?" /></label>
               <div className="form-grid">
@@ -231,7 +235,7 @@ export function LiveInvestigation({ hosted }: { hosted: boolean }) {
                 <label>Lookback window (minutes) <input name="minutes" type="number" required min={1} max={15} defaultValue={5} /></label>
               </div>
               <button className="button primary" disabled={busy || Boolean(runId && !run?.report)}>Start investigation</button>
-            </form>
+            </form>}
           </>
         )}
         {message && <p role="alert" className="alert">{message}</p>}

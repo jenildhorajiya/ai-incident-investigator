@@ -11,7 +11,7 @@ import psycopg
 from fastapi import FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel
 
-from .dashboard.hosted import HostedSessions, hosted_mode
+from .dashboard.hosted import HostedSessions, hosted_mode, live_enabled
 from .dashboard.routes import router
 from .dashboard.store import DashboardStore, HostedDatabaseConfigError, hosted_dsn
 from .dashboard.worker import LiveRuntime
@@ -78,7 +78,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                     "Hosted database startup check: %s", database_failure(error)
                 )
                 app.state.database = "unavailable"
-        if os.getenv("DASHBOARD_LIVE_ENABLED") == "1":
+        if live_enabled():
             live = LiveRuntime.from_env()
             if (
                 live is None

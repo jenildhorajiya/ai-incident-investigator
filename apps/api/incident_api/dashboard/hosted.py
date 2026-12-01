@@ -27,6 +27,10 @@ def hosted_mode() -> bool:
     return os.getenv("DASHBOARD_HOSTED") == "1"
 
 
+def live_enabled() -> bool:
+    return os.getenv("DASHBOARD_LIVE_ENABLED") == "1"
+
+
 def public_origin() -> str:
     origin = os.environ["DASHBOARD_PUBLIC_ORIGIN"].rstrip("/")
     parsed = urlsplit(origin)
@@ -68,7 +72,7 @@ class HostedSessions:
 
     @classmethod
     def from_env(cls) -> "HostedSessions | None":
-        if not hosted_mode() or os.getenv("DASHBOARD_LIVE_ENABLED") != "1":
+        if not hosted_mode():
             return None
         try:
             identities = frozenset(

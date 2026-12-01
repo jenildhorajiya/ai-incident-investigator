@@ -141,7 +141,6 @@ def test_oauth_session_revocation_and_owner_scoping(monkeypatch) -> None:
     monkeypatch.setenv("DASHBOARD_PROXY_SECRET", proxy_key)
     monkeypatch.delenv("DATABASE_URL")
     monkeypatch.setattr(HostedSessions, "from_env", classmethod(lambda _: config))
-    monkeypatch.setitem(app.dependency_overrides, routes.runtime, lambda: live)
     forwarded = {"x-incident-proxy-secret": proxy_key}
 
     with (
@@ -208,7 +207,15 @@ def test_oauth_session_revocation_and_owner_scoping(monkeypatch) -> None:
             for item in signed.headers.get_list("set-cookie")
         )
         assert provider_token not in str(signed.headers)
-        assert first.get(LIVE + "/session").json() == {"owner": "first"}
+        assert first.get(LIVE + "/session").json() == {
+            "owner": "first",
+            "can_start": False,
+        }
+        blocked = first.post(LIVE + "/runs", json={"question": "Check payment"})
+        assert blocked.status_code == 503
+        assert blocked.json()["detail"] == "Live investigations are disabled."
+        monkeypatch.setenv("DASHBOARD_LIVE_ENABLED", "1")
+        monkeypatch.setitem(app.dependency_overrides, routes.runtime, lambda: live)
         assert callback(second, authorize(second)).status_code == 303
 
         run = first.post(LIVE + "/runs", json={"question": "Check payment"})
