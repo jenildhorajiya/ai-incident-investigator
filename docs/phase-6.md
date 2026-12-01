@@ -85,6 +85,18 @@ New paid comparisons default to 1,800 output tokens per call, within the trial a
 
 The follow-up passed 76 API tests with recorded captures and eight opt-in tests skipped. A credential-free run over the six original captures produced 18 benchmark rows. The model rows were marked unavailable. Frontend lint, TypeScript, the webpack production build, and five public browser tests passed.
 
+### Paid rerun with 1,800 output tokens
+
+The [JSON](../evals/incidents/heldout-73-paid-v2/results.json) and [CSV](../evals/incidents/heldout-73-paid-v2/results.csv) record one repetition with the same six capture manifest hashes, GPT-6 Luna, and the updated evidence instructions. The backend was a clean checkout of `3fb158c`. The total estimated model cost was $0.0209052.
+
+| Strategy | Complete | Correct cause | Estimated cost |
+| --- | ---: | ---: | ---: |
+| Rules | 6/6 | 5/6 | $0 |
+| Single-pass | 5/6 | 4/6 | $0.0061178 |
+| LangGraph | 1/6 | 1/6 | $0.0147874 |
+
+Single-pass recorded one model unavailability. LangGraph recorded one model unavailability, one model call budget stop, two drafts without a conclusion, and one invalid citation. Neither strategy reported an output-limit stop in this run. The agent benchmark uses the replay path. The production live path has a separate citation allowlist.
+
 ### Development output-limit check
 
 From `apps/api`, pass a development replay to compare 900 and 1,800 output tokens on the same single-pass prompt. Use the same OpenAI environment variables as the paid comparison. Each attempt has a $0.01 estimated cap. The result is saved separately from the held-out benchmark.
