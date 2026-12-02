@@ -52,6 +52,10 @@ Phase 6 compares rules, a single-pass model, and the LangGraph investigator on h
 
 Phase 7 adds public replay and benchmark pages, and a private development workflow for live investigations with progress streaming. See the [dashboard guide](docs/phase-7.md) for setup and verification.
 
+## Hosting
+
+See the [Phase 8 deployment guide](docs/phase-8.md) for public replay, protected live mode, free-tier limits, and rollback.
+
 ## Checks
 
 Run the backend checks from `apps/api`.

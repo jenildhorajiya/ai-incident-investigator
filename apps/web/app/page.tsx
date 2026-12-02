@@ -1,11 +1,9 @@
 import Link from "next/link";
 import { HealthCheck } from "./components/health-check";
-import { featured } from "./components/recordings";
+import { featured, recordings } from "./components/recordings";
 import { ServiceChart } from "./components/services";
 
 export default function Home() {
-  const recording = `/incidents/${featured.id}`;
-
   return (
     <>
       <header className="page-heading">
@@ -18,21 +16,22 @@ export default function Home() {
               <h2 id="recordings-title">Recent recordings</h2>
               <Link href="/incidents">Browse recordings</Link>
             </div>
-            <div className="recording-row">
+            {recordings.map((recording) => <div className="recording-row" key={recording.id}>
               <div>
-                <h3><Link href={recording}>{featured.title}</Link></h3>
-                <p className="muted">{featured.question}</p>
+                <h3><Link href={`/incidents/${recording.id}`}>{recording.title}</Link></h3>
+                <p className="muted">{recording.summary}</p>
               </div>
-              <time className="metadata" dateTime={featured.recorded_at}>
-                {featured.recorded_at.slice(0, 10)} UTC
+              <time className="metadata" dateTime={recording.recorded_at}>
+                {recording.recorded_at.slice(0, 10)} UTC
               </time>
-            </div>
+            </div>)}
           </section>
-          <ServiceChart comparison={featured.comparison} />
+          <ServiceChart comparison={featured.comparison} recordingTitle={featured.title} />
         </div>
         <div className="overview-side stack">
           <section className="panel" aria-labelledby="health-title">
             <h2 id="health-title">API status</h2>
+            <p className="muted">Checks whether the backend responds to its health endpoint.</p>
             <HealthCheck />
           </section>
           <section className="panel" aria-labelledby="evaluation-title">

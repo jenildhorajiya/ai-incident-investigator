@@ -303,6 +303,48 @@ def test_unknown_citation_and_unmeasured_model_modes(
         write_artifacts(output, report, rows)
 
 
+@pytest.mark.parametrize("strategy", [Strategy.SINGLE_PASS, Strategy.AGENT])
+@pytest.mark.parametrize(
+    "reason", ["no_conclusion", "missing_diagnosis", "insufficient_signal_diversity"]
+)
+def test_evaluation_records_why_a_draft_is_incomplete(
+    case: Case, strategy: Strategy, reason: str
+) -> None:
+    class IncompleteModel(FixtureModel):
+        async def generate(
+            self, prompt: str, schema: type[BaseModel], output_tokens: int
+        ) -> ModelReply:
+            reply = await super().generate(prompt, schema, output_tokens)
+            if schema is not EvaluationDraft:
+                return reply
+            assert reply.text is not None
+            assert "at least two different telemetry signals" in prompt
+            draft = json.loads(reply.text)
+            if reason == "no_conclusion":
+                draft["conclusion"] = None
+            elif reason == "missing_diagnosis":
+                draft["diagnosis"]["cause"] = None
+            else:
+                draft["conclusion"]["evidence_ids"] = draft["conclusion"][
+                    "evidence_ids"
+                ][:1]
+            return replace(reply, text=json.dumps(draft))
+
+    trial = asyncio.run(
+        execute_trial(
+            strategy,
+            case.provider,
+            case.task,
+            uuid4(),
+            model=IncompleteModel(),
+            pricing=PRICING,
+            limits=Limits(output_tokens=1800),
+        )
+    )
+    assert trial.status == "incomplete"
+    assert trial.reason == reason
+
+
 def test_campaign_cap_stops_later_model_calls(case: Case) -> None:
     model = FixtureModel()
     _, rows = asyncio.run(

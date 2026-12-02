@@ -8,7 +8,8 @@ from typing import Annotated, Literal, Protocol
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 SECOND_NS = 1_000_000_000
-MAX_WINDOW_NS = 15 * 60 * SECOND_NS
+MAX_WINDOW_MINUTES = 8 * 60
+MAX_WINDOW_NS = MAX_WINDOW_MINUTES * 60 * SECOND_NS
 Timestamp = Annotated[int, Field(strict=True, ge=0, le=2**63 - 1)]
 TraceID = Annotated[str, Field(strict=True, pattern=r"^[0-9a-f]{32}$")]
 SpanID = Annotated[str, Field(strict=True, pattern=r"^[0-9a-f]{16}$")]
@@ -39,7 +40,9 @@ class TimeWindow(Record):
     @model_validator(mode="after")
     def check_range(self) -> TimeWindow:
         if not 0 < self.end_ns - self.start_ns <= MAX_WINDOW_NS:
-            raise ValueError("Window must be positive and at most 15 minutes")
+            raise ValueError(
+                f"Window must be positive and at most {MAX_WINDOW_MINUTES} minutes"
+            )
         return self
 
 

@@ -65,7 +65,7 @@ def test_dashboard_permissions_quotas_and_progress(monkeypatch) -> None:
             == 403
         )
         for invalid_body in (
-            {"minutes": 16},
+            {"minutes": 481},
             {"question": "   "},
             {"trace_id": TRACE_ID},
         ):
@@ -74,7 +74,7 @@ def test_dashboard_permissions_quotas_and_progress(monkeypatch) -> None:
                 == 422
             )
 
-        created = client.post(PREFIX + "/runs", json=body)
+        created = client.post(PREFIX + "/runs", json={**body, "minutes": 480})
         assert created.status_code == 202
         path = f"{PREFIX}/runs/{created.json()['id']}"
         assert second.get(path).status_code == 401

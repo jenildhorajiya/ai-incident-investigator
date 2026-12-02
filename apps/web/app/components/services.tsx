@@ -3,7 +3,7 @@ import { quantity } from "./report";
 
 type Comparison = Evidence & { window: string };
 
-export function ServiceChart({ comparison }: { comparison: Comparison[] }) {
+export function ServiceChart({ comparison, recordingTitle }: { comparison: Comparison[]; recordingTitle: string }) {
   const services = [...new Set(comparison.map((entry) => entry.service))];
   const max = Math.max(0.001, ...comparison.map((entry) => entry.value ?? 0));
   return (
@@ -12,9 +12,9 @@ export function ServiceChart({ comparison }: { comparison: Comparison[] }) {
         <h2 id="latency-title">Checkout latency by service</h2>
         <span className="tag">Prometheus</span>
       </div>
-      <p className="muted">Mean request duration from the recorded Prometheus counters.</p>
+      <p className="muted">Mean request duration for {recordingTitle}, from recorded Prometheus counters.</p>
       {!comparison.some((row) => row.window === "baseline") && (
-        <p className="muted">The baseline window has insufficient Prometheus samples for a latency estimate.</p>
+        <p className="muted">Prometheus captured too few samples in this recording’s baseline window to calculate mean latency. The incident measurements are shown below.</p>
       )}
       <table className="chart">
         <caption className="sr-only">Recorded mean request duration in milliseconds</caption>

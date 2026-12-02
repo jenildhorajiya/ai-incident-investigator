@@ -37,7 +37,12 @@ from .models import (
     Stage,
     Usage,
 )
-from .responses import InvestigationModel, ModelFailure, output_allowance
+from .responses import (
+    InvestigationModel,
+    ModelFailure,
+    output_allowance,
+    scoped_report_schema,
+)
 from .store import SnapshotStore
 
 logger = logging.getLogger(__name__)
@@ -52,6 +57,8 @@ TASK = {
         "For logs set service and optionally a previously observed trace ID. "
         "For trace set only a previously observed trace ID. "
         "Use null for unused fields. "
+        "If you have only one telemetry signal kind and a useful lookup remains, "
+        "query a complementary signal for the same service or request. "
         "Choose report when evidence has been correlated or no useful lookup remains."
     ),
     "report": (
@@ -532,7 +539,13 @@ class Investigator:
             return {"run": state}
         if not state.evidence:
             return {"run": await self._finish(state, reason="insufficient_evidence")}
-        state, draft = await self._model(state, DraftReport)
+        evidence_ids = tuple(item.evidence_id for item in state.evidence)
+        schema = (
+            scoped_report_schema(evidence_ids)
+            if state.request.mode == "live"
+            else DraftReport
+        )
+        state, draft = await self._model(state, schema)
         if draft is None:
             return {"run": await self._finish(state, reason=state.last_issue)}
         evidence = {item.evidence_id: item for item in state.evidence}

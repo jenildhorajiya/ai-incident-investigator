@@ -14,6 +14,7 @@ const failureMessages: Record<string, string> = {
   invalid_evidence_citation: "The report could not be verified against the collected evidence.",
   insufficient_evidence: "The investigation did not collect enough evidence to support a conclusion.",
   output_limit: "The model reached its output limit before completing the report.",
+  model_output_limit: "The model reached its output limit before completing the report.",
   model_output_limited: "The model reached its output limit before completing the report.",
   budget_exhausted: "The investigation used its configured budget.",
 };

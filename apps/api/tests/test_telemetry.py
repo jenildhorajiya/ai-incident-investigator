@@ -265,7 +265,7 @@ def test_rejects_unauthorized_selectors_and_large_windows() -> None:
             for payload in (
                 {"service": "*"},
                 {"selector": '{service_name=~".+"}'},
-                {"window": {"start_ns": 0, "end_ns": 16 * 60 * SECOND_NS}},
+                {"window": {"start_ns": 0, "end_ns": 8 * 60 * 60 * SECOND_NS + 1}},
                 {"limit": 101},
                 {"trace_id": "../evaluator/labels.json"},
             ):
@@ -290,6 +290,51 @@ def test_rejects_unauthorized_selectors_and_large_windows() -> None:
     ):
         with pytest.raises(ValidationError):
             LiveEndpoints(prometheus=origin)
+
+
+def test_live_eight_hour_queries_keep_sampling_and_result_limits() -> None:
+    window = TimeWindow(start_ns=START, end_ns=START + 8 * 60 * 60 * SECOND_NS)
+    requests = []
+
+    def mock(request: httpx.Request) -> httpx.Response:
+        requests.append(request.url.path)
+        params = request.url.params
+        if request.url.path == "/api/v1/query_range":
+            assert (params["start"], params["end"]) == (
+                "100.000000000",
+                "28900.000000000",
+            )
+            assert params["step"] == "240"
+            kind = "matrix"
+        else:
+            assert request.url.path == "/loki/api/v1/query_range"
+            assert (params["start"], params["end"]) == (
+                str(window.start_ns),
+                str(window.end_ns),
+            )
+            assert params["limit"] == "9"
+            assert params["direction"] == "backward"
+            kind = "streams"
+        return httpx.Response(
+            200, json={"status": "success", "data": {"resultType": kind, "result": []}}
+        )
+
+    async def run() -> None:
+        provider = LiveTelemetryProvider(transport=httpx.MockTransport(mock))
+        try:
+            await provider.summarize_metric(
+                MetricQuery(
+                    service=Service.GATEWAY, window=window, metric=Metric.REQUESTS
+                )
+            )
+            await provider.search_logs(
+                LogQuery(service=Service.GATEWAY, window=window, limit=8)
+            )
+        finally:
+            await provider.aclose()
+
+    asyncio.run(run())
+    assert requests == ["/api/v1/query_range", "/loki/api/v1/query_range"]
 
 
 @pytest.mark.parametrize(
@@ -374,3 +419,93 @@ def test_replay_rejects_symlinks_to_labels(replay_root: Path) -> None:
     with pytest.raises(TelemetryToolError) as leaked:
         ReplayTelemetryProvider(replay_root)
     assert leaked.value.detail.code == ErrorCode.INVALID_DATA
+
+
+def test_hosted_access_is_per_backend_and_read_only() -> None:
+    from incident_api.telemetry.live import BackendAccess
+
+    calls = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        calls.append(
+            (
+                request.method,
+                request.url.host,
+                request.url.path,
+                request.headers.get("authorization"),
+            )
+        )
+        result_type = "matrix" if request.url.host == "metrics.example" else "streams"
+        return httpx.Response(
+            200,
+            json={
+                "status": "success",
+                "data": {"resultType": result_type, "result": []},
+            },
+        )
+
+    async def verify() -> None:
+        provider = LiveTelemetryProvider(
+            LiveEndpoints(
+                prometheus="https://metrics.example",
+                loki="https://logs.example",
+            ),
+            access={
+                "prometheus": BackendAccess(
+                    "/api/prom",
+                    httpx.BasicAuth("123", "fixture-token"),
+                )
+            },
+            transport=httpx.MockTransport(respond),
+        )
+        try:
+            await provider.summarize_metric(
+                MetricQuery(
+                    service=Service.GATEWAY, metric=Metric.REQUESTS, window=WINDOW
+                )
+            )
+            await provider.search_logs(LogQuery(service=Service.GATEWAY, window=WINDOW))
+        finally:
+            await provider.aclose()
+
+    asyncio.run(verify())
+    assert calls[0][:3] == ("GET", "metrics.example", "/api/prom/api/v1/query_range")
+    assert calls[0][3] and calls[0][3].startswith("Basic ")
+    assert calls[1] == ("GET", "logs.example", "/loki/api/v1/query_range", None)
+    with pytest.raises(ValueError):
+        BackendAccess("/../redirect")
+
+
+def test_hosted_preflight_checks_all_three_read_apis() -> None:
+    calls: set[str] = set()
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        assert request.method == "GET"
+        calls.add(request.url.path)
+        if request.url.path == "/api/v1/query_range":
+            return httpx.Response(
+                200,
+                json={
+                    "status": "success",
+                    "data": {"resultType": "matrix", "result": []},
+                },
+            )
+        if request.url.path == "/loki/api/v1/query_range":
+            return httpx.Response(403, text="do not expose a provider error")
+        if request.url.path == "/api/search":
+            assert request.url.params["limit"] == "1"
+            assert request.url.params["tags"] == "service.name=api-gateway"
+            return httpx.Response(200, json={"metrics": {}})
+        raise AssertionError("Unexpected telemetry query")
+
+    async def verify() -> None:
+        provider = LiveTelemetryProvider(transport=httpx.MockTransport(respond))
+        try:
+            assert await provider.check_access(WINDOW) == {
+                "loki": "Telemetry backend returned HTTP 403",
+            }
+        finally:
+            await provider.aclose()
+
+    asyncio.run(verify())
+    assert calls == {"/api/v1/query_range", "/loki/api/v1/query_range", "/api/search"}

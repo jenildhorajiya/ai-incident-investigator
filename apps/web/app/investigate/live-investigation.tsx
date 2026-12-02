@@ -20,15 +20,26 @@ async function call<T>(path: string, body?: object): Promise<T> {
   });
   if (response.status === 204) return undefined as T;
   const value = await response.json();
-  if (!response.ok) throw new ApiError(response.status, value.detail ?? "Live request failed.");
+  if (!response.ok) {
+    const detail = typeof value.detail === "string" ? value.detail : "Live request failed.";
+    const resetAt = response.status === 429 && typeof value.reset_at === "string"
+      ? Date.parse(value.reset_at) : NaN;
+    const reset = Number.isFinite(resetAt) ? new Intl.DateTimeFormat(undefined, {
+      month: "short", day: "numeric", year: "numeric",
+      hour: "numeric", minute: "2-digit", timeZoneName: "short",
+    }).format(resetAt) : null;
+    throw new ApiError(response.status, reset ? `${detail} Resets ${reset}.` : detail);
+  }
   return value as T;
 }
 
-export function LiveInvestigation() {
+export function LiveInvestigation({ hosted }: { hosted: boolean }) {
   const [owner, setOwner] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [canStart, setCanStart] = useState(!hosted);
+  const [signInAvailable, setSignInAvailable] = useState(true);
   const [runId, setRunId] = useState<string | null>(null);
   const [run, setRun] = useState<Run | null>(null);
   const [events, setEvents] = useState<Progress[]>([]);
@@ -38,17 +49,29 @@ export function LiveInvestigation() {
 
   useEffect(() => {
     let active = true;
-    call<{ owner: string }>("/session").then(({ owner }) => {
+    const errors: Record<string, string> = {
+      access_denied: "This GitHub account is not approved for live investigations.",
+      invalid_state: "The sign-in link expired. Start sign-in again.",
+      provider_unavailable: "GitHub sign-in is temporarily unavailable.",
+      session_unavailable: "The API could not save your session.",
+    };
+    const authError = new URLSearchParams(window.location.search).get("auth_error");
+    call<{ owner: string; can_start: boolean }>("/session").then(({ owner, can_start }) => {
       if (!active) return;
       setOwner(owner);
-      setRunId(sessionStorage.getItem(remembered));
+      setCanStart(can_start);
+      if (can_start) setRunId(sessionStorage.getItem(remembered));
     }).catch((error: unknown) => {
-      if (active && (!(error instanceof ApiError) || error.status !== 401)) {
-        setMessage(error instanceof Error ? error.message : "Could not check the session.");
+      if (!active) return;
+      if (error instanceof ApiError && error.status === 401) {
+        if (authError && Object.hasOwn(errors, authError)) setMessage(errors[authError]);
+        return;
       }
+      if (hosted) setSignInAvailable(false);
+      setMessage(error instanceof Error ? error.message : "Could not check the session.");
     }).finally(() => { if (active) setReady(true); });
     return () => { active = false; };
-  }, []);
+  }, [hosted]);
 
   useEffect(() => {
     if (!runId || !owner) return;
@@ -182,7 +205,16 @@ export function LiveInvestigation() {
   return (
     <div className="stack">
       <section className="panel">
-        {owner === null ? (
+        {owner === null ? hosted ? (
+          <>
+            <h2>Sign in</h2>
+            {signInAvailable
+              ? <form action="/api/live/oauth/start" method="get">
+                  <button className="button primary" type="submit">Sign in with GitHub</button>
+                </form>
+              : <button className="button secondary" type="button" onClick={() => window.location.reload()}>Retry connection</button>}
+          </>
+        ) : (
           <>
             <h2>Development sign-in</h2>
             <p className="muted">Use a development account configured on the API server.</p>
@@ -195,11 +227,13 @@ export function LiveInvestigation() {
         ) : (
           <>
             <div className="panel-heading">
-              <h2>Start an investigation</h2>
+              <h2>{canStart ? "Start an investigation" : "Signed in"}</h2>
               <button className="button secondary" onClick={signOut} type="button">Sign out</button>
             </div>
-            <p className="muted">Signed in as {owner}. Starts count toward your daily quota.</p>
-            <form onSubmit={start} className="form">
+            <p className="muted">
+              Signed in as {owner}. {canStart ? "Starts count toward your daily quota." : "Live investigations are disabled."}
+            </p>
+            {canStart && <form onSubmit={start} className="form">
               <label>Question <textarea name="question" rows={3} required maxLength={1000}
                 placeholder="Which service is contributing most to checkout latency?" /></label>
               <div className="form-grid">
@@ -207,10 +241,14 @@ export function LiveInvestigation() {
                   <option value="">All checkout services</option>
                   {services.map((service) => <option key={service}>{service}</option>)}
                 </select></label>
-                <label>Lookback window (minutes) <input name="minutes" type="number" required min={1} max={15} defaultValue={5} /></label>
+                <label>
+                  Lookback window (minutes)
+                  <input name="minutes" type="number" required min={1} max={480} defaultValue={5} aria-describedby="lookback-limit" />
+                </label>
               </div>
+              <p className="muted" id="lookback-limit">Up to 480 minutes (8 hours). Shorter windows show finer metric detail.</p>
               <button className="button primary" disabled={busy || Boolean(runId && !run?.report)}>Start investigation</button>
-            </form>
+            </form>}
           </>
         )}
         {message && <p role="alert" className="alert">{message}</p>}

@@ -35,7 +35,7 @@ class TestReportModel(ScriptedModel):
         assert RAW_SPAN not in prompt
         assert SPAN_ID not in json.dumps(json.loads(prompt)["evidence"])
         reply = await super().generate(prompt, schema, output_tokens)
-        if schema is DraftReport:
+        if issubclass(schema, DraftReport):
             report = json.loads(reply.text)
             report["conclusion"]["statement"] += f" Internal trace {TRACE_ID}."
             return replace(reply, text=json.dumps(report))

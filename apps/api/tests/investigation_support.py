@@ -110,7 +110,7 @@ class ScriptedModel:
                     "1" * 32,
                 )
         else:
-            assert schema is DraftReport
+            assert issubclass(schema, DraftReport)
             ids = list(
                 {item["kind"]: item["evidence_id"] for item in evidence}.values()
             )

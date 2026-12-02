@@ -32,6 +32,12 @@ def arguments() -> argparse.Namespace:
     parser.add_argument(
         "--paid", action="store_true", help="Explicitly enable OpenAI requests"
     )
+    parser.add_argument(
+        "--output-tokens",
+        type=int,
+        default=1800,
+        help="Maximum output tokens per paid model call (default: 1800)",
+    )
     parser.add_argument("--per-run-cost-nanos", type=int, default=10_000_000)
     parser.add_argument("--campaign-cost-nanos", type=int)
     args = parser.parse_args()
@@ -49,7 +55,8 @@ def arguments() -> argparse.Namespace:
 async def execute(args: argparse.Namespace) -> None:
     if args.output.exists():
         raise ValueError("Choose a new benchmark output directory")
-    limits = Limits(cost_nanos=args.per_run_cost_nanos)
+    output_limit = {"output_tokens": args.output_tokens} if args.paid else {}
+    limits = Limits(cost_nanos=args.per_run_cost_nanos, **output_limit)
     cases = load_holdout(args.captures, args.heldout_seed)
     if args.paid:
         key = required("OPENAI_API_KEY")

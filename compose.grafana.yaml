@@ -1,0 +1,11 @@
+services:
+  otel-collector:
+    command:
+      - --config=/etc/otelcol-contrib/config.yaml
+      - --config=/etc/otelcol-contrib/grafana.yaml
+    volumes:
+      - ./infra/observability/collector.grafana.yaml:/etc/otelcol-contrib/grafana.yaml:ro
+    environment:
+      GRAFANA_CLOUD_OTLP_ENDPOINT: ${GRAFANA_CLOUD_OTLP_ENDPOINT:?Set the Grafana Cloud OTLP endpoint}
+      GRAFANA_CLOUD_OTLP_USER: ${GRAFANA_CLOUD_OTLP_USER:?Set the Grafana Cloud OTLP instance ID}
+      GRAFANA_CLOUD_OTLP_TOKEN: ${GRAFANA_CLOUD_OTLP_TOKEN:?Set the Grafana Cloud OTLP write token}
