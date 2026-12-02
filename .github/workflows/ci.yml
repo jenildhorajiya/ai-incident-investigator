@@ -40,6 +40,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - run: python3 ../../evals/incidents/verify_figures.py
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm test

@@ -35,3 +35,7 @@ Public pages render a reviewed recording projection and aggregate figures from c
 ## Phase 8
 
 Vercel prerenders public replay while Render hosts the live API. Direct TLS PostgreSQL supports run recovery and worker locks. The browser uses GitHub sign-in and revocable sessions through the same-origin proxy. PostgreSQL enforces account, project budget, and concurrency limits at admission. [ADR 0009](adr/0009-hosted-replay-and-live-controls.md) describes the hosting and security decisions.
+
+## Phase 9
+
+Next.js compiles the repository’s MDX case study at build time. It shares server-rendered figures with the benchmark dashboard. Both routes read versioned benchmark summaries and carry direct links to the source artifacts and protocol. A small standard-library script checks every displayed metric against the original CSV rows. [Publication and reproduction notes](phase-9.md) document the commands and public data boundary.

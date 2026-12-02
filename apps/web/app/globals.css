@@ -114,6 +114,18 @@ thead { background: var(--soft); }
 .baseline { background: #747f8f; }
 .incident { background: #4775b2; }
 .artifact-links { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: .65rem; font-size: .85rem; }
+.benchmark-details { margin-top: .65rem; }
+.benchmark-details p + p { margin-top: .2rem; }
+.benchmark-figures { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); margin-block: 1rem; }
+.benchmark-figure { background: var(--soft); border: 1px solid var(--line); border-radius: 5px; padding: .8rem; }
+.benchmark-figure figcaption { font-weight: 650; }
+.benchmark-figure li { margin-top: .65rem; }
+.benchmark-figure-row { display: flex; flex-wrap: wrap; gap: .15rem .5rem; justify-content: space-between; }
+.benchmark-figure .bar-track { background: var(--line); }
+.case-study { max-width: 49rem; }
+.case-study > h2 { font-size: 1.35rem; margin: 1.75rem 0 .6rem; }
+.case-study > p { margin-block: .7rem; }
+.case-study > .panel { margin-block: 1rem; }
 .form, .form-grid { display: grid; gap: .85rem; }
 .form { max-width: 42rem; }
 .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

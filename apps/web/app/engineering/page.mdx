@@ -1,0 +1,66 @@
+import { CaseStudyFigures } from "../benchmarks/figures";
+
+export const metadata = {
+  title: "Engineering the incident investigator",
+  description: "Architecture, measured results, and lessons from a checkout incident investigation demo.",
+};
+
+<article className="case-study">
+
+# Engineering the incident investigator
+
+An on-call engineer looking at a slow checkout has to connect a service metric, a request log, and a trace before deciding where to dig. I built a small checkout system to test whether an automated investigation could make that work easier while keeping its evidence inspectable.
+
+The demo has two ways to explore that workflow. **Recorded incidents** show reviewed reports and telemetry without a model call. **Live investigation** lets an approved user query recent telemetry and generate a report under a spending limit. [Browse the recordings](/incidents)
+
+## Collecting evidence from checkout
+
+The API Gateway forwards checkout requests to Order Service, which checks Inventory and calls Payment. The services emit OpenTelemetry metrics, structured logs, and spans. An OpenTelemetry Collector routes the signals to Prometheus, Loki, and Tempo for local development. Grafana Cloud receives synthetic checkout signals for the hosted demo.
+
+Metrics summarize request volume, errors, and mean latency. Logs help locate individual requests. Trace IDs connect those logs to spans across services. Every normalized evidence record retains its source. Reviewed replay records can also retain trace and span IDs so readers can follow a report back to capture artifacts.
+
+The scenario lab runs a baseline and a controlled fault against a seeded workload. It writes checksummed telemetry captures separately from the evaluator’s answers. The replay provider only opens the capture tree. This boundary lets the same investigator use recorded or live telemetry without access to the expected diagnosis. [Architecture and scenario design](https://github.com/jenildhorajiya/ai-incident-investigator/blob/b814069c6f098a754b397118ff1fd56439beb348/docs/architecture.md)
+
+## Giving the model bounded tools
+
+One LangGraph workflow interprets the question, selects a tool, collects evidence, and produces a structured draft through the OpenAI Responses API. Pydantic validates each action. The application fixes the allowed services and time window and accepts trace lookups only for IDs already observed in evidence. The live provider translates these actions into read-only requests against configured endpoints. It enforces deadlines, result counts, and response sizes.
+
+The workflow accounts for model calls, tool calls, tokens, estimated cost, and elapsed time. PostgreSQL transactions persist snapshots, ordered progress events, and reservations before external work so a worker can recover interrupted runs. The browser resumes server-sent events from the last sequence it received.
+
+In live mode, the report schema limits citation IDs to the evidence collected in the current run. The server checks the returned references again and requires a conclusion to cite at least two types of telemetry. If it cannot produce a supported conclusion, the report can end as incomplete. The progress timeline and backend usage summaries help distinguish evidence gaps from model limits, unavailable providers, and failed validation. [Investigation and recovery design](https://github.com/jenildhorajiya/ai-incident-investigator/blob/b814069c6f098a754b397118ff1fd56439beb348/docs/phase-4.md)
+
+## Retrieving runbook guidance
+
+The runbook retriever combines PostgreSQL full-text search and pgvector cosine search using reciprocal rank fusion. The two search lanes use the active runbook edition and apply the same metadata filters. Each result cites an immutable edition, section, and text hash. This keeps old citations resolvable after a runbook is updated.
+
+The OpenAI embedding evaluation used `text-embedding-3-small` on eight judged queries against the first edition of the checkout runbooks. Hybrid retrieval reached **93.75% Recall@1** and **100% Recall@3 and Recall@5**. This evaluated retrieval coverage separately from diagnosis. The paid incident comparison disabled runbook access to isolate the telemetry workflow. [Runbook results and protocol](https://github.com/jenildhorajiya/ai-incident-investigator/blob/b814069c6f098a754b397118ff1fd56439beb348/docs/phase-5.md)
+
+## What the benchmark measured
+
+The comparison used six seed-73 captures in the checkout replay schema v1. Rules and Single Pass received a fixed telemetry bundle from the baseline and incident windows. The LangGraph agent selected tools within the incident window. Each strategy attempted each scenario once in this run, for 18 trials. The capture manifests and recorded model settings are in the linked artifacts.
+
+<CaseStudyFigures />
+
+To check the plotted values offline, run `python3 evals/incidents/verify_figures.py` from the repository root. The command recalculates the displayed figures from the CSV rows and compares them with the JSON aggregates used at build time.
+
+Completion requires a diagnosis and a conclusion citing two telemetry signal types. Root-cause accuracy compares the structured diagnosis with the evaluator’s label. Attempted runs remain in the denominator when they fail or end incomplete. Citation validity counts references that resolve. Evidence support checks whether cited records contain a predefined signature for the proposed cause.
+
+The first paid comparison used a 900-token output limit. All three incomplete Single Pass responses used the full allowance. A separate development capture produced a complete report at 1,800 tokens. The held-out rerun used 1,800 tokens and clearer evidence instructions on the original six captures. Single Pass went from zero to five complete reports. Because both settings changed, the rerun measures their combined effect.
+
+In the rerun, estimated OpenAI spend was **$0.0209** across both model strategies. Mean elapsed time per attempt was **10.49 seconds** for Single Pass and **31.33 seconds** for LangGraph. LangGraph still recorded two drafts without a conclusion, one invalid citation, a model-call budget stop, and one unavailable model response. The strongest root-cause accuracy in this six-case run came from the rules baseline. [Compare all runs and costs](/benchmarks)
+
+## Deployment and failure analysis
+
+Vercel prerenders the public pages and proxies private calls to FastAPI on Render. GitHub OAuth gates access. Neon stores sessions, run ownership, quotas, progress, and reports. Account and project limits are checked in the same database transaction that reserves a run’s budget. Public replay and benchmark pages stay available while the free backend wakes up. A current live view requires telemetry ingestion and usable provider credentials. [Deployment and rollback notes](https://github.com/jenildhorajiya/ai-incident-investigator/blob/b814069c6f098a754b397118ff1fd56439beb348/docs/phase-8.md)
+
+The first hosted test collected real demo telemetry but returned an incomplete report because a citation failed validation. That led to the live citation allowlist. In the follow-up test, all 14 displayed citation links resolved and all 65 progress events appeared in order after reconnecting. The stored report survived a reload. It used eight model calls and an estimated **$0.00196** against a **$0.01 per-run cap**. A separate earlier restart check recovered a saved run from Neon.
+
+The follow-up report exposed a deeper problem. It ranked the Gateway as the leading latency contributor because its span was longest. That span includes downstream work. The synthetic fault added delay in Payment, whose span took about **356 ms** inside a **368 ms** gateway span. An evidence link establishes where a duration came from. Localizing a cause also requires reasoning about parent and child spans, comparing against a baseline, and checking representative traces.
+
+## What remains unmeasured
+
+The held-out runs vary the workload seed while sharing the six fault templates used in development. The paid rerun has one trial per strategy per scenario, so it gives no estimate of run-to-run variance. The hosted retest used one synthetic traffic batch and did not measure production diagnosis accuracy, sustained traffic capacity, or a latency percentile. Estimated cost uses configured token prices. The provider’s bill is the source of actual charges.
+
+For the next diagnostic evaluation, the useful comparison would give strategies matched access to baseline telemetry and test whether the agent identifies downstream delay instead of ranking inclusive durations. Completion and citation resolution remain useful checks alongside accuracy on fresh cases.
+
+</article>
