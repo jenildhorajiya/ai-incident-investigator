@@ -256,6 +256,7 @@ async def start(
         pricing=live.pricing,
         limits=live.limits,
         deadline_ns=now + live.limits.seconds * SECOND_NS,
+        survey_step=0,
     )
     try:
         await live.store.create_owned(

@@ -14,7 +14,9 @@ from pydantic import BaseModel, ValidationError
 from incident_api.runbooks.documents import digest
 from incident_api.runbooks.models import RunbookSearch, RunbookToolError, SearchQuery
 from incident_api.telemetry.models import (
+    LogEvidence,
     LogQuery,
+    MetricEvidence,
     MetricQuery,
     SpanEvidence,
     TelemetryProvider,
@@ -44,6 +46,7 @@ from .responses import (
     scoped_report_schema,
 )
 from .store import SnapshotStore
+from .survey import SURVEY_LOG_LIMIT, sample_logs, span_self_ms, survey_action
 
 logger = logging.getLogger(__name__)
 EVIDENCE_CAP = 40
@@ -64,6 +67,8 @@ TASK = {
     "report": (
         "Describe likely cause only if its conclusion cites at least two different "
         "telemetry signal kinds. Use runbooks for suggestions and cite their IDs. "
+        "Enclosing request spans include downstream work. Use child spans, sampled "
+        "self-time and specific failure details to distinguish causes from symptoms. "
         "Cite each finding separately. If cause is uncertain, set conclusion to null "
         "and describe evidence gaps."
     ),
@@ -180,6 +185,7 @@ class Investigator:
     @staticmethod
     def _prompt(state: InvestigationState) -> str:
         rows = []
+        spans = tuple(item for item in state.evidence if isinstance(item, SpanEvidence))
         for item in state.evidence:
             excluded = {"provenance"}
             if state.request.mode == "live":
@@ -194,7 +200,16 @@ class Investigator:
                         "parent_span_id",
                     }
                 )
-            row = item.model_dump(mode="json", exclude=excluded)
+            row = item.model_dump(mode="json", exclude=excluded, exclude_none=True)
+            if state.survey_step is not None and isinstance(item, SpanEvidence):
+                row["duration_ms"] = (row.pop("end_ns") - row.pop("start_ns")) / 1e6
+                row["sampled_self_ms"] = span_self_ms(item, spans)
+            if state.request.baseline and isinstance(item, MetricEvidence):
+                row["window_role"] = (
+                    "baseline" if item.window == state.request.baseline else "incident"
+                )
+            if isinstance(item, MetricEvidence) and item.provenance.backend == "loki":
+                row["count_basis"] = "Distinct trace IDs in the matching log result"
             for field in ("message", "name", "status_message", "text"):
                 if row.get(field):
                     row[field] = row[field][: 480 if field == "text" else 240]
@@ -211,6 +226,7 @@ class Investigator:
                 "request": state.request.model_dump(
                     mode="json",
                     exclude={"mode"} if state.request.mode == "replay" else None,
+                    exclude_none=True,
                 ),
                 "interpretation": (
                     state.interpretation.model_dump(mode="json")
@@ -230,7 +246,10 @@ class Investigator:
         while state.attempts <= state.limits.retries:
             remaining = state.remaining
             minimum_cost = state.pricing.input_nanos + 16 * state.pricing.output_nanos
-            if not remaining["model_calls"]:
+            report_reserve = int(
+                state.survey_step is not None and state.stage == "select"
+            )
+            if remaining["model_calls"] <= report_reserve:
                 return state.model_copy(
                     update={"last_issue": "model_call_budget"}
                 ), None
@@ -327,6 +346,8 @@ class Investigator:
     async def _interpret(self, node: GraphState) -> GraphState:
         state = await self._step(node["run"])
         if state.stage != "done":
+            if state.survey_step is not None:
+                return {"run": await self._advance(state, "select")}
             state, value = await self._model(state, Interpretation)
             state = (
                 await self._advance(state, "select", interpretation=value)
@@ -341,11 +362,26 @@ class Investigator:
             return {"run": state}
         if state.tool_calls >= state.limits.tool_calls:
             return {"run": await self._advance(state, "report")}
+        scheduled = survey_action(state)
+        if scheduled is not None:
+            return {"run": await self._advance(state, "collect", action=scheduled[0])}
         schema = RunbookAction if state.request.runbooks else Action
         state, action = await self._model(state, schema)
         if action is None:
+            if (
+                state.survey_step is not None
+                and state.evidence
+                and state.remaining["model_calls"]
+            ):
+                return {"run": await self._advance(state, "report")}
             return {"run": await self._finish(state, reason=state.last_issue)}
         if not self._allowed(state, action):
+            if state.survey_step is not None and state.evidence:
+                return {
+                    "run": await self._advance(
+                        state, "report", last_issue="invalid_tool_scope"
+                    )
+                }
             return {"run": await self._finish(state, reason="invalid_tool_scope")}
         stage = "report" if action.tool == "report" else "collect"
         return {"run": await self._advance(state, stage, action=action)}
@@ -396,7 +432,11 @@ class Investigator:
     async def _tool(
         self, state: InvestigationState, action: Action | RunbookAction
     ) -> tuple[tuple[Evidence, ...], bool]:
-        window = state.request.window
+        scheduled = survey_action(state)
+        survey = scheduled is not None and scheduled[0] == action
+        window = (
+            scheduled[1] if survey and scheduled is not None else state.request.window
+        )
         if action.tool == "runbooks":
             if self.runbooks is None or not isinstance(action, RunbookAction):
                 raise ValueError("Runbook search is not configured")
@@ -421,12 +461,12 @@ class Investigator:
                     service=action.service,
                     trace_id=action.trace_id,
                     window=window,
-                    limit=8,
+                    limit=SURVEY_LOG_LIMIT if survey else 8,
                 )
             )
         else:
             result = await self.provider.lookup_trace(
-                TraceQuery(trace_id=action.trace_id, limit=20)
+                TraceQuery(trace_id=action.trace_id, limit=16 if survey else 20)
             )
         rows = tuple(
             item
@@ -442,6 +482,17 @@ class Investigator:
                 or window.start_ns <= item.start_ns < window.end_ns
             )
         )
+        if survey and action.tool == "logs":
+            logs = tuple(
+                item
+                for item in rows
+                if isinstance(item, LogEvidence)
+                and item.service == action.service
+                and window.start_ns <= item.timestamp_ns < window.end_ns
+            )
+            return sample_logs(
+                logs, window, truncated=result.truncated
+            ), result.truncated
         return rows, result.truncated
 
     async def _collect(self, node: GraphState) -> GraphState:
@@ -455,6 +506,7 @@ class Investigator:
             or action.tool == "report"
         ):
             return {"run": await self._finish(state, reason="invalid_tool_scope")}
+        scheduled = survey_action(state)
         while (
             state.attempts <= state.limits.retries
             and state.tool_calls < state.limits.tool_calls
@@ -531,7 +583,12 @@ class Investigator:
             or state.model_calls + 1 >= state.limits.model_calls
             else "select"
         )
-        return {"run": await self._advance(state, next_stage, action=None)}
+        step = state.survey_step
+        if scheduled is not None and scheduled[0] == action and step is not None:
+            step += 1
+        return {
+            "run": await self._advance(state, next_stage, action=None, survey_step=step)
+        }
 
     async def _report(self, node: GraphState) -> GraphState:
         state = await self._step(node["run"])

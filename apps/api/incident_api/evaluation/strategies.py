@@ -25,6 +25,7 @@ from incident_api.investigation.responses import (
     ModelFailure,
     ModelReply,
     output_allowance,
+    scoped_report_schema,
 )
 from incident_api.telemetry.models import (
     SECOND_NS,
@@ -45,6 +46,13 @@ DIAGNOSIS = (
     "(metrics, logs, or spans). Correlate them by request, service, or time window. "
     "Keep the report concise. If the evidence only shows a symptom and cannot "
     "distinguish a cause, explain the missing evidence in uncertainties."
+)
+AGENT_DIAGNOSIS = (
+    " Compare observed request counts between the two windows when available. "
+    "Support a traffic diagnosis with a second signal, such as a representative "
+    "trace showing the request path. For errors, prefer the most specific observed "
+    "mechanism over an enclosing HTTP status. A policy rejection backed by a "
+    "recorded configuration value differs from a generic service error."
 )
 
 
@@ -86,18 +94,26 @@ class ReportModel:
         self.name = model.name
         self.trial = trial
 
+    @staticmethod
+    def report_request(prompt: str) -> tuple[str, type[DraftReport]]:
+        ids = tuple(item["evidence_id"] for item in json.loads(prompt)["evidence"])
+        return (
+            prompt + "\n" + DIAGNOSIS + AGENT_DIAGNOSIS,
+            scoped_report_schema(ids, EvaluationDraft),
+        )
+
     async def count(self, prompt: str, schema: type[BaseModel]) -> int:
         if schema is DraftReport:
-            return await self.model.count(prompt + "\n" + DIAGNOSIS, EvaluationDraft)
+            prompt, scoped = self.report_request(prompt)
+            return await self.model.count(prompt, scoped)
         return await self.model.count(prompt, schema)
 
     async def generate(
         self, prompt: str, schema: type[BaseModel], output_tokens: int
     ) -> ModelReply:
         if schema is DraftReport:
-            reply = await self.model.generate(
-                prompt + "\n" + DIAGNOSIS, EvaluationDraft, output_tokens
-            )
+            prompt, scoped = self.report_request(prompt)
+            reply = await self.model.generate(prompt, scoped, output_tokens)
         else:
             reply = await self.model.generate(prompt, schema, output_tokens)
         if reply.model_version:
@@ -206,12 +222,14 @@ async def agent(
             question=task.question,
             dataset_id=task.dataset_id,
             window=task.incident,
+            baseline=task.baseline,
             services=tuple(Service),
         ),
         model=model.name,
         limits=limits,
         pricing=pricing,
         deadline_ns=time_ns() + limits.seconds * SECOND_NS,
+        survey_step=0,
     )
     store = EvaluationSnapshots(state)
     try:

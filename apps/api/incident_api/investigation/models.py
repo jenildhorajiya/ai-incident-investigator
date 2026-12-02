@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 from incident_api.runbooks.models import Passage, QueryText
 from incident_api.telemetry.models import (
@@ -51,6 +51,7 @@ class InvestigationRequest(Record):
     dataset_id: Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
     services: Annotated[tuple[Service, ...], Field(min_length=1, max_length=4)]
     window: TimeWindow
+    baseline: TimeWindow | None = None
     runbooks: bool = False
     mode: ProviderMode = "replay"
 
@@ -60,6 +61,12 @@ class InvestigationRequest(Record):
         if len(set(services)) != len(services):
             raise ValueError("Services must be unique")
         return services
+
+    @model_validator(mode="after")
+    def baseline_precedes_incident(self) -> InvestigationRequest:
+        if self.baseline and self.baseline.end_ns > self.window.start_ns:
+            raise ValueError("Baseline must end before or at the incident start")
+        return self
 
 
 class Limits(Record):
@@ -153,6 +160,7 @@ class InvestigationState(Record):
     attempts: int = 0
     model_calls: int = 0
     tool_calls: int = 0
+    survey_step: int | None = None
     charged: Usage = Usage()
     interpretation: Interpretation | None = None
     action: RunbookAction | Action | None = None

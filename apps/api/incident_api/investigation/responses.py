@@ -20,10 +20,12 @@ INSTRUCTIONS = (
 )
 
 
-def scoped_report_schema(evidence_ids: tuple[str, ...]) -> type[DraftReport]:
-    """Allow only collected evidence IDs in the provider's live report schema."""
+def scoped_report_schema(
+    evidence_ids: tuple[str, ...], base: type[DraftReport] = DraftReport
+) -> type[DraftReport]:
+    """Allow only collected evidence IDs in the provider's report schema."""
 
-    class LiveDraftReport(DraftReport):
+    class ScopedDraftReport(base):
         @classmethod
         def model_json_schema(cls, **kwargs: Any) -> dict[str, Any]:
             schema = super().model_json_schema(**kwargs)
@@ -34,7 +36,7 @@ def scoped_report_schema(evidence_ids: tuple[str, ...]) -> type[DraftReport]:
             }
             return schema
 
-    return LiveDraftReport
+    return ScopedDraftReport
 
 
 @dataclass(frozen=True)

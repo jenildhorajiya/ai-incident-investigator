@@ -14,6 +14,7 @@ from incident_api.investigation.responses import ResponsesModel
 from incident_api.telemetry.models import TelemetryToolError
 
 from .dataset import DEFAULT_HELDOUT_SEED, load_holdout
+from .models import Strategy
 from .runner import benchmark, write_artifacts
 
 
@@ -29,6 +30,7 @@ def arguments() -> argparse.Namespace:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--heldout-seed", type=int, default=DEFAULT_HELDOUT_SEED)
     parser.add_argument("--repetitions", type=int, choices=(1, 2, 3), default=1)
+    parser.add_argument("--strategy", type=Strategy, choices=list(Strategy))
     parser.add_argument(
         "--paid", action="store_true", help="Explicitly enable OpenAI requests"
     )
@@ -71,7 +73,7 @@ async def execute(args: argparse.Namespace) -> None:
             api_key=key,
             base_url="https://api.openai.com/v1",
             max_retries=0,
-            timeout=12,
+            timeout=25,
         ) as client:
             report, rows = await benchmark(
                 cases,
@@ -80,6 +82,7 @@ async def execute(args: argparse.Namespace) -> None:
                 model=ResponsesModel(client, model_name),
                 pricing=pricing,
                 campaign_cost_nanos=args.campaign_cost_nanos,
+                strategy_filter=args.strategy,
             )
     else:
         report, rows = await benchmark(
@@ -89,6 +92,7 @@ async def execute(args: argparse.Namespace) -> None:
             model=None,
             pricing=None,
             campaign_cost_nanos=0,
+            strategy_filter=args.strategy,
         )
     write_artifacts(args.output, report, rows)
     print(f"Saved {len(rows)} benchmark rows to {args.output}")
