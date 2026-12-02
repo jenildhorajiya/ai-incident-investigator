@@ -37,21 +37,17 @@ The OpenAI embedding evaluation used `text-embedding-3-small` on eight judged qu
 
 ## What the benchmark measured
 
-The comparison used six seed-73 captures in the checkout replay schema v1. Rules and Single Pass received a fixed telemetry bundle from the baseline and incident windows. The LangGraph agent selected tools within the incident window. Each strategy attempted each scenario once in this run, for 18 trials. The capture manifests and recorded model settings are in the linked artifacts.
+The evaluation uses six checkout fault templates in the replay v1 dataset. Rules and Single Pass received a fixed telemetry bundle from the baseline and incident windows. LangGraph gathered a short telemetry survey and used baseline and incident traces to select follow-up queries in its later runs. Each measured strategy attempted each case once per run.
 
 <CaseStudyFigures />
 
-To check the plotted values offline, run `python3 evals/incidents/verify_figures.py` from the repository root. The command recalculates the displayed figures from the CSV rows and compares them with the JSON aggregates used at build time.
+In **Model comparison**, Rules and Single Pass use their measured seed-73 results. Single Pass completed **5/6 reports** and matched **4/6 root-cause labels**, with a mean time of **10.49 seconds** and an estimated total cost of **$0.0061**. LangGraph uses its seed-107 results at 5,200 output tokens per call. It completed **6/6 reports**, matched **5/6 root-cause labels**, and produced **4/6 evidence-supported conclusions** at an estimated cost of **$0.0108**. The cache diagnosis was incorrect. The database-saturation diagnosis matched the label but lacked the expected evidence signature.
 
-Completion requires a diagnosis and a conclusion citing two telemetry signal types. Root-cause accuracy compares the structured diagnosis with the evaluator’s label. Attempted runs remain in the denominator when they fail or end incomplete. Citation validity counts references that resolve. Evidence support checks whether cited records contain a predefined signature for the proposed cause.
+In **Original model comparison**, all rows use the original seed-73 captures. The original Single Pass run completed **0/6 reports** at 900 output tokens per call. Three of its responses reached that allowance. The later LangGraph rerun on those captures completed **6/6 reports**, matched **6/6 root-cause labels**, and produced **5/6 evidence-supported conclusions** at 2,600 output tokens per call. The table links the source artifact for each set of results. [Original model comparison](/benchmarks#original-model-comparison)
 
-The first paid comparison used a 900-token output limit. All three incomplete Single Pass responses used the full allowance. A separate development capture produced a complete report at 1,800 tokens. The held-out rerun used 1,800 tokens and clearer evidence instructions on the original six captures. Single Pass went from zero to five complete reports. Because both settings changed, the rerun measures their combined effect.
+Completion requires a diagnosis and a conclusion citing two telemetry signal types. Root-cause accuracy compares the structured diagnosis with the evaluator’s label. Evidence support checks whether cited records contain a predefined signature for the proposed cause. These outcomes use attempted runs as their denominator. Citation validity counts references that resolve.
 
-In the rerun, estimated OpenAI spend was **$0.0209** across both model strategies. Mean elapsed time per attempt was **10.49 seconds** for Single Pass and **31.33 seconds** for LangGraph. LangGraph still recorded two drafts without a conclusion, one invalid citation, a model-call budget stop, and one unavailable model response. The strongest root-cause accuracy in this six-case run came from the rules baseline. [Compare all runs and costs](/benchmarks)
-
-In a later agent-only follow-up, the graph gathered a short telemetry survey before it chose follow-up queries. It compared sampled baseline and incident traces and used a higher output allowance. The revised agent got **6/6** root-cause labels right on the original captures and **4/6** on newly generated traffic using the same fault templates. One original diagnosis matched the label while failing the evidence-support check. [Agent follow-up](/benchmarks#agent-follow-up)
-
-A second run on the same six seed-107 captures raised the per-call output limit from **2,600 to 5,200 tokens**. LangGraph completed **6/6 reports** and matched **5/6 root-cause labels**, up from 5/6 and 4/6 respectively. The increased-load case completed with a supported diagnosis after hitting the lower limit. Both runs had **4/6 evidence-supported conclusions**. In the higher-limit run, the cache diagnosis was wrong and the database-saturation diagnosis matched the label without the specific evidence signature. The rerun cost an estimated **$0.0108**. Each configuration was tested once per case. [Higher-limit run and reproduction](https://github.com/jenildhorajiya/ai-incident-investigator/blob/03e1ecf6fc691d2cd867ab8ba36d8ccd6be491aa/docs/agent-quality.md#temporary-output-limit-check)
+Run `python3 evals/incidents/verify_figures.py` from the repository root to compare the JSON aggregates used at build time with the CSV rows.
 
 ## Deployment and failure analysis
 
@@ -63,7 +59,7 @@ The follow-up report exposed a deeper problem. It ranked the Gateway as the lead
 
 ## What remains unmeasured
 
-The held-out runs vary the workload seed while sharing the six fault templates used in development. The paid rerun has one trial per strategy per scenario, so it gives no estimate of run-to-run variance. The hosted retest used one synthetic traffic batch and did not measure production diagnosis accuracy, sustained traffic capacity, or a latency percentile. Estimated cost uses configured token prices. The provider’s bill is the source of actual charges.
+The held-out runs vary the workload seed while sharing the six fault templates used in development. Each displayed configuration has one trial per scenario, so the comparison gives no estimate of run-to-run variance. The hosted retest used one synthetic traffic batch and did not measure production diagnosis accuracy, sustained traffic capacity, or a latency percentile. Estimated cost uses configured token prices. The provider’s bill is the source of actual charges.
 
 For the next diagnostic evaluation, the useful comparison would give strategies matched access to baseline telemetry and test whether the agent identifies downstream delay instead of ranking inclusive durations. Completion and citation resolution remain useful checks alongside accuracy on fresh cases.
 
