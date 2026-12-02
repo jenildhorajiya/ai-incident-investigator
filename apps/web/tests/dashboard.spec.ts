@@ -29,7 +29,7 @@ test("browses a recording, opens citations, and reviews benchmark figures offlin
   await expect(agent).toHaveText(["6", "0%", "0%", "100%", "20,728.53 ms", "$0.0092796"]);
   const rules = model.getByRole("row", { name: /Rules baseline/ }).getByRole("cell");
   await expect(rules).toHaveText(["6", "100%", "83.3%", "100%", "1.83 ms", "$0"]);
-  await expect(page.getByRole("link", { name: "View JSON artifact" })).toHaveCount(5);
+  await expect(page.getByRole("link", { name: "View JSON artifact" })).toHaveCount(6);
   await expect(page.getByRole("table", { name: "Repeated rules baseline" }).getByRole("row")).toHaveCount(2);
   expect(errors).toEqual([]);
 });

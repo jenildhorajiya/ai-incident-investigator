@@ -25,6 +25,14 @@ Every citation in the two paired-window runs resolved. The database-saturation c
 
 The seed-107 result meets the four-correct target for the same six fault templates on newly generated traffic. These were replay runs from a local checkout. Existing production quotas and token configuration are outside these measurements.
 
+## Temporary output-limit check
+
+An agent-only rerun used the same six seed-107 capture manifests and backend source as the 2,600-token run. It raised the output allowance to 5,200 tokens for this campaign. The configured $0.0075 per-trial limit and $0.045 campaign cap stayed the same. The [JSON](../evals/incidents/heldout-107-agent-output-5200-v1/results.json) and [CSV](../evals/incidents/heldout-107-agent-output-5200-v1/results.csv) record an estimated total of $0.0107625.
+
+The rerun completed **6/6** reports and matched **5/6** root-cause labels. Increased load completed with a supported diagnosis after hitting the output limit in the 2,600-token run. The cache-failure diagnosis was wrong. The database-saturation diagnosis matched the label while failing the specific evidence-support check. All citations resolved, and **4/6** conclusions passed the evidence-support check. This rerun produced one more correct label and the same number of supported conclusions. One attempt per case leaves run-to-run variability unmeasured.
+
+To reproduce this experiment, use the command below with `--output-tokens 5200` and a fresh output directory. The override applies only to that command.
+
 ## Reproduce
 
 From the checkout demo directory, the scenario lab can generate six captures with a fresh workload seed. A capture run needs the local checkout scenario stack. [Capture and scoring protocol](phase-6.md)
