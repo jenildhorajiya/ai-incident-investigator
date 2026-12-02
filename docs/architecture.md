@@ -39,3 +39,7 @@ Vercel prerenders public replay while Render hosts the live API. Direct TLS Post
 ## Phase 9
 
 Next.js compiles the repository’s MDX case study at build time. It shares server-rendered figures with the benchmark dashboard. Both routes read versioned benchmark summaries and carry direct links to the source artifacts and protocol. A small standard-library script checks every displayed metric against the original CSV rows. [Publication and reproduction notes](phase-9.md) document the commands and public data boundary.
+
+## Investigator quality follow-up
+
+New live runs begin with a bounded log and trace survey inside the requested time window. The replay benchmark also supplies a baseline window so the graph can compare sampled self-time for matching operations. Tool selection stays adaptive after the survey, and report generation limits citation IDs to collected evidence. [Measured outcomes and reproduction](agent-quality.md)
