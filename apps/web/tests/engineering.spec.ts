@@ -13,6 +13,9 @@ test("publishes the case study and reproducible benchmark figures without the AP
   await expect(page.getByRole("figure", { name: "Correct root cause" })).toContainText("4/6 · 66.7%");
   await expect(page.getByRole("link", { name: "View CSV artifact" })).toHaveAttribute("href", /heldout-73-paid-v2\/results\.csv$/);
   await expect(page.getByRole("link", { name: "Evaluation and reproduction instructions" })).toHaveAttribute("href", /docs\/phase-6\.md$/);
+  await expect(page.getByText("5/6 root-cause labels", { exact: true })).toBeVisible();
+  await expect(page.getByText("4/6 evidence-supported conclusions", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Higher-limit run and reproduction" })).toHaveAttribute("href", /docs\/agent-quality\.md#temporary-output-limit-check$/);
 
   await menu.getByRole("link", { name: "Benchmarks" }).click();
   await expect(page.getByRole("figure", { name: "Correct root cause" })).toContainText("1/6 · 16.7%");
@@ -20,5 +23,9 @@ test("publishes the case study and reproducible benchmark figures without the AP
   const followUp = page.getByRole("region", { name: "Revised LangGraph agent" });
   await expect(followUp).toContainText("6/6 reports completed · 6/6 correct root causes");
   await expect(followUp).toContainText("5/6 reports completed · 4/6 correct root causes");
-  await expect(page.getByRole("link", { name: "View JSON artifact" })).toHaveCount(5);
+  const higherLimit = followUp.locator(".recording-row").filter({ hasText: "Fresh workload rerun with a higher output limit" });
+  await expect(higherLimit).toContainText("6/6 reports completed · 5/6 correct root causes");
+  await expect(higherLimit).toContainText("4/6 evidence-supported conclusions · 5,200 output tokens per call");
+  await expect(higherLimit.getByRole("link", { name: "View CSV artifact" })).toHaveAttribute("href", /heldout-107-agent-output-5200-v1\/results\.csv$/);
+  await expect(page.getByRole("link", { name: "View JSON artifact" })).toHaveCount(6);
 });

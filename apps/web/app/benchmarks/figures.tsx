@@ -73,16 +73,18 @@ export function AgentFollowUp() {
   return (
     <section className="panel" aria-labelledby="agent-follow-up">
       <h2 id="agent-follow-up">Revised LangGraph agent</h2>
-      <p>The agent compared baseline and incident traces. Both runs used 2,600 output tokens per model call and the same six fault templates.</p>
+      <p>The agent compared baseline and incident traces across six fault templates. The two seed-107 runs used the same captures and backend code. The output-token allowance was the only configuration change.</p>
       {agentFollowUps.map((run) => {
         const score = run.data.aggregates.agent;
         const attempts = score.attempted_runs;
         const correct = Math.round(score.root_cause_accuracy * attempts);
+        const supported = Math.round(score.evidence_support * score.evidence_support_denominator);
         return (
           <div className="recording-row" key={run.source}>
             <div>
               <h3>{run.title}</h3>
               <p>{score.statuses.complete}/{attempts} reports completed · {correct}/{attempts} correct root causes</p>
+              <p>{supported}/{attempts} evidence-supported conclusions · {run.data.config.limits.output_tokens.toLocaleString("en-US")} output tokens per call</p>
               <RunDetails run={run} />
               <ArtifactLinks run={run} />
             </div>

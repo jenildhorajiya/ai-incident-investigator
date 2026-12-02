@@ -3,6 +3,7 @@ import paid from "../../../../evals/incidents/heldout-73-paid-v2/results.json";
 import rules from "../../../../evals/incidents/heldout-73-v1/results.json";
 import pairedOriginal from "../../../../evals/incidents/heldout-73-agent-paired-v2/results.json";
 import pairedFresh from "../../../../evals/incidents/heldout-107-agent-paired-v2/results.json";
+import higherOutput from "../../../../evals/incidents/heldout-107-agent-output-5200-v1/results.json";
 
 export const repository = "https://github.com/jenildhorajiya/ai-incident-investigator";
 export const methodology = `${repository}/blob/b814069c6f098a754b397118ff1fd56439beb348/docs/phase-6.md`;
@@ -36,6 +37,7 @@ export const runs = [
 ] as const;
 
 const followUpRevision = "1279d6fcb1ccc7c4f355e964494c45e7a01ab2bb";
+const outputProbeRevision = "03e1ecf6fc691d2cd867ab8ba36d8ccd6be491aa";
 
 export const agentFollowUps = [
   {
@@ -46,8 +48,12 @@ export const agentFollowUps = [
     data: pairedFresh, title: "Fresh workload captures",
     source: "heldout-107-agent-paired-v2", revision: followUpRevision,
   },
+  {
+    data: higherOutput, title: "Fresh workload rerun with a higher output limit",
+    source: "heldout-107-agent-output-5200-v1", revision: outputProbeRevision,
+  },
 ] as const;
-export const agentMethodology = `${repository}/blob/${followUpRevision}/docs/agent-quality.md`;
+export const agentMethodology = `${repository}/blob/${outputProbeRevision}/docs/agent-quality.md`;
 export type BenchmarkRun = typeof runs[number] | typeof agentFollowUps[number];
 
 export function percent(value: number | null) {
