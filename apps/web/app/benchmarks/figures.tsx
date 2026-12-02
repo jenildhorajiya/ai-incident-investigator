@@ -1,4 +1,4 @@
-import { latest, methodology, percent, repository, strategies, strategyKeys, type BenchmarkRun } from "./runs";
+import { agentFollowUps, agentMethodology, latest, methodology, percent, repository, strategies, strategyKeys, type BenchmarkRun } from "./runs";
 
 export function RunDetails({ run }: { run: BenchmarkRun }) {
   const { data, source } = run;
@@ -65,6 +65,31 @@ export function CaseStudyFigures() {
       <OutcomeFigures />
       <ArtifactLinks run={latest} />
       <a href={methodology}>Evaluation and reproduction instructions</a>
+    </section>
+  );
+}
+
+export function AgentFollowUp() {
+  return (
+    <section className="panel" aria-labelledby="agent-follow-up">
+      <h2 id="agent-follow-up">Revised LangGraph agent</h2>
+      <p>The agent compared baseline and incident traces. Both runs used 2,600 output tokens per model call and the same six fault templates.</p>
+      {agentFollowUps.map((run) => {
+        const score = run.data.aggregates.agent;
+        const attempts = score.attempted_runs;
+        const correct = Math.round(score.root_cause_accuracy * attempts);
+        return (
+          <div className="recording-row" key={run.source}>
+            <div>
+              <h3>{run.title}</h3>
+              <p>{score.statuses.complete}/{attempts} reports completed · {correct}/{attempts} correct root causes</p>
+              <RunDetails run={run} />
+              <ArtifactLinks run={run} />
+            </div>
+          </div>
+        );
+      })}
+      <a href={agentMethodology}>Follow-up results and reproduction</a>
     </section>
   );
 }

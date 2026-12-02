@@ -49,6 +49,8 @@ The first paid comparison used a 900-token output limit. All three incomplete Si
 
 In the rerun, estimated OpenAI spend was **$0.0209** across both model strategies. Mean elapsed time per attempt was **10.49 seconds** for Single Pass and **31.33 seconds** for LangGraph. LangGraph still recorded two drafts without a conclusion, one invalid citation, a model-call budget stop, and one unavailable model response. The strongest root-cause accuracy in this six-case run came from the rules baseline. [Compare all runs and costs](/benchmarks)
 
+In a later agent-only follow-up, the graph gathered a short telemetry survey before it chose follow-up queries. It compared sampled baseline and incident traces and used a higher output allowance. The revised agent got **6/6** root-cause labels right on the original captures and **4/6** on newly generated traffic using the same fault templates. One original diagnosis matched the label while failing the evidence-support check. [Agent follow-up](/benchmarks#agent-follow-up)
+
 ## Deployment and failure analysis
 
 Vercel prerenders the public pages and proxies private calls to FastAPI on Render. GitHub OAuth gates access. Neon stores sessions, run ownership, quotas, progress, and reports. Account and project limits are checked in the same database transaction that reserves a run’s budget. Public replay and benchmark pages stay available while the free backend wakes up. A current live view requires telemetry ingestion and usable provider credentials. [Deployment and rollback notes](https://github.com/jenildhorajiya/ai-incident-investigator/blob/b814069c6f098a754b397118ff1fd56439beb348/docs/phase-8.md)

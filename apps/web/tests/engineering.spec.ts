@@ -17,5 +17,8 @@ test("publishes the case study and reproducible benchmark figures without the AP
   await menu.getByRole("link", { name: "Benchmarks" }).click();
   await expect(page.getByRole("figure", { name: "Correct root cause" })).toContainText("1/6 · 16.7%");
   await expect(page.getByRole("table", { name: "Original model comparison", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "View JSON artifact" })).toHaveCount(3);
+  const followUp = page.getByRole("region", { name: "Revised LangGraph agent" });
+  await expect(followUp).toContainText("6/6 reports completed · 6/6 correct root causes");
+  await expect(followUp).toContainText("5/6 reports completed · 4/6 correct root causes");
+  await expect(page.getByRole("link", { name: "View JSON artifact" })).toHaveCount(5);
 });

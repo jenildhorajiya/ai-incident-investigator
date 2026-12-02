@@ -1,4 +1,4 @@
-import { ArtifactLinks, OutcomeFigures, RunDetails } from "./figures";
+import { AgentFollowUp, ArtifactLinks, OutcomeFigures, RunDetails } from "./figures";
 import { latest, methodology, percent, runs, strategies, strategyKeys } from "./runs";
 
 export const metadata = { title: "Benchmarks" };
@@ -10,6 +10,7 @@ export default function Benchmarks() {
         <p>Checkout incident evaluation · <a href={methodology}>Method and reproduction</a></p>
       </header>
       <div className="stack">
+        <AgentFollowUp />
         {runs.map((run) => {
           const { data, title, source, note } = run;
           return (
