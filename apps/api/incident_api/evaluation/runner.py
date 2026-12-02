@@ -68,6 +68,7 @@ async def benchmark(
     model: InvestigationModel | None,
     pricing: Pricing | None,
     campaign_cost_nanos: int,
+    strategy_filter: Strategy | None = None,
 ) -> tuple[dict, list[TrialRow]]:
     benchmark_id = uuid4()
     spent = 0
@@ -77,6 +78,18 @@ async def benchmark(
             for strategy in Strategy:
                 run_id = uuid4()
                 paid = strategy != Strategy.RULES
+                if strategy_filter is not None and strategy != strategy_filter:
+                    rows.append(
+                        score_trial(
+                            case,
+                            strategy,
+                            benchmark_id,
+                            run_id,
+                            repetition,
+                            unavailable="strategy_not_selected",
+                        )
+                    )
+                    continue
                 if paid and model is None:
                     rows.append(
                         score_trial(
@@ -143,6 +156,7 @@ async def benchmark(
             "model_requested": model.name if model else None,
             "pricing": pricing.model_dump(mode="json") if pricing else None,
             "runbook_access": "disabled for all incident strategies",
+            "selected_strategy": strategy_filter,
             "fixed_bundle": {
                 "gateway_log_limit_per_window": LOG_LIMIT,
                 "incident_trace_limit": TRACE_LIMIT,
@@ -154,7 +168,10 @@ async def benchmark(
                 "single-pass": (
                     "same fixed evidence, one Responses generation, no retries"
                 ),
-                "agent": "incident only, adaptive tools, in-memory snapshots",
+                "agent": (
+                    "baseline and incident log and trace survey, "
+                    "adaptive incident tools, scoped citations, in-memory snapshots"
+                ),
             },
         },
         "aggregates": aggregate(rows),

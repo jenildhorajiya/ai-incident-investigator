@@ -56,6 +56,10 @@ Phase 7 adds public replay and benchmark pages, and a private development workfl
 
 See the [Phase 8 deployment guide](docs/phase-8.md) for public replay, protected live mode, free-tier limits, and rollback.
 
+## Engineering case study
+
+Phase 9 adds an engineering article at `/engineering` and benchmark figures generated from the versioned evaluation artifacts at `/benchmarks`. See the [publication and reproduction notes](docs/phase-9.md).
+
 ## Checks
 
 Run the backend checks from `apps/api`.

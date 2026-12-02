@@ -8,6 +8,7 @@ const links = [
   { href: "/incidents", label: "Recordings" },
   { href: "/investigate", label: "Live investigation" },
   { href: "/benchmarks", label: "Benchmarks" },
+  { href: "/engineering", label: "Engineering" },
 ];
 
 export function Navigation() {

@@ -148,8 +148,16 @@ class FixtureModel:
                 "trace_id": TRACE_ID if tool == "trace" else None,
             }
         else:
-            assert schema is EvaluationDraft
+            assert issubclass(schema, EvaluationDraft)
             items = json.loads(prompt.split("\nOutput diagnosis.cause")[0])["evidence"]
+            if schema is not EvaluationDraft:
+                claim = schema.model_json_schema()["$defs"]["Claim"]["properties"]
+                assert claim["evidence_ids"]["items"]["enum"] == [
+                    row["evidence_id"] for row in items
+                ]
+                assert {
+                    row["window_role"] for row in items if "window_role" in row
+                } == {"baseline", "incident"}
             span = next(item for item in items if item["kind"] == "span")
             log = next(item for item in items if item["kind"] == "log")
             content = {
@@ -222,7 +230,7 @@ def test_strategy_executes_and_scores_without_label_access(
     assert row.productive_tool_calls > 0
     assert (
         row.estimated_cost_nanos
-        == {Strategy.RULES: 0, Strategy.SINGLE_PASS: 116, Strategy.AGENT: 696}[strategy]
+        == {Strategy.RULES: 0, Strategy.SINGLE_PASS: 116, Strategy.AGENT: 348}[strategy]
     )
     assert row.models_reported == (
         () if strategy == Strategy.RULES else ("fixture-snapshot",)
@@ -315,7 +323,7 @@ def test_evaluation_records_why_a_draft_is_incomplete(
             self, prompt: str, schema: type[BaseModel], output_tokens: int
         ) -> ModelReply:
             reply = await super().generate(prompt, schema, output_tokens)
-            if schema is not EvaluationDraft:
+            if not issubclass(schema, EvaluationDraft):
                 return reply
             assert reply.text is not None
             assert "at least two different telemetry signals" in prompt
