@@ -48,11 +48,15 @@ DIAGNOSIS = (
     "distinguish a cause, explain the missing evidence in uncertainties."
 )
 AGENT_DIAGNOSIS = (
-    " Compare observed request counts between the two windows when available. "
-    "Support a traffic diagnosis with a second signal, such as a representative "
-    "trace showing the request path. For errors, prefer the most specific observed "
-    "mechanism over an enclosing HTTP status. A policy rejection backed by a "
-    "recorded configuration value differs from a generic service error."
+    " Compare request counts between windows and examine sampled_operation_changes. "
+    "A marked count increase with a healthy request path supports increased load. "
+    "A downstream operation that takes much longer than its own baseline means a "
+    "dependency can dominate latency even when all HTTP responses are successful. "
+    "For errors, prefer the specific operation and failure detail over the enclosing "
+    "HTTP status. Compare configuration values with observed request attributes. "
+    "Give the best-supported category when it is substantially stronger than the "
+    "alternatives, and put any remaining uncertainty in uncertainties. "
+    "Return at most two findings. Cite a representative trace for a traffic claim."
 )
 
 

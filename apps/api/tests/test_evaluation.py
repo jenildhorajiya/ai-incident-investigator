@@ -230,7 +230,7 @@ def test_strategy_executes_and_scores_without_label_access(
     assert row.productive_tool_calls > 0
     assert (
         row.estimated_cost_nanos
-        == {Strategy.RULES: 0, Strategy.SINGLE_PASS: 116, Strategy.AGENT: 464}[strategy]
+        == {Strategy.RULES: 0, Strategy.SINGLE_PASS: 116, Strategy.AGENT: 348}[strategy]
     )
     assert row.models_reported == (
         () if strategy == Strategy.RULES else ("fixture-snapshot",)

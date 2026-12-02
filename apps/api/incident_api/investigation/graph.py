@@ -46,7 +46,13 @@ from .responses import (
     scoped_report_schema,
 )
 from .store import SnapshotStore
-from .survey import SURVEY_LOG_LIMIT, sample_logs, span_self_ms, survey_action
+from .survey import (
+    SURVEY_LOG_LIMIT,
+    sample_logs,
+    span_comparison,
+    span_self_ms,
+    survey_action,
+)
 
 logger = logging.getLogger(__name__)
 EVIDENCE_CAP = 40
@@ -203,7 +209,15 @@ class Investigator:
             row = item.model_dump(mode="json", exclude=excluded, exclude_none=True)
             if state.survey_step is not None and isinstance(item, SpanEvidence):
                 row["duration_ms"] = (row.pop("end_ns") - row.pop("start_ns")) / 1e6
-                row["sampled_self_ms"] = span_self_ms(item, spans)
+                row["sampled_self_ms"] = round(span_self_ms(item, spans), 3)
+                row.pop("span_id", None)
+                row.pop("parent_span_id", None)
+                if state.request.baseline:
+                    row["window_role"] = (
+                        "baseline"
+                        if item.start_ns < state.request.baseline.end_ns
+                        else "incident"
+                    )
             if state.request.baseline and isinstance(item, MetricEvidence):
                 row["window_role"] = (
                     "baseline" if item.window == state.request.baseline else "incident"
@@ -219,6 +233,11 @@ class Investigator:
             task += (
                 " You may also choose runbooks. Set the service and a short keyword "
                 "query in runbook_query. For other tools set runbook_query to null."
+            )
+        comparison = {}
+        if state.stage == "report" and state.request.baseline:
+            comparison["sampled_operation_changes"] = span_comparison(
+                spans, state.request.baseline
             )
         return json.dumps(
             {
@@ -236,7 +255,9 @@ class Investigator:
                 "last_issue": state.last_issue,
                 "remaining": state.remaining,
                 "evidence": rows,
-            }
+                **comparison,
+            },
+            separators=(",", ":"),
         )
 
     async def _model[T: BaseModel](
@@ -364,7 +385,9 @@ class Investigator:
             return {"run": await self._advance(state, "report")}
         scheduled = survey_action(state)
         if scheduled is not None:
-            return {"run": await self._advance(state, "collect", action=scheduled[0])}
+            return {
+                "run": await self._advance(state, "collect", action=scheduled.action)
+            }
         schema = RunbookAction if state.request.runbooks else Action
         state, action = await self._model(state, schema)
         if action is None:
@@ -433,9 +456,11 @@ class Investigator:
         self, state: InvestigationState, action: Action | RunbookAction
     ) -> tuple[tuple[Evidence, ...], bool]:
         scheduled = survey_action(state)
-        survey = scheduled is not None and scheduled[0] == action
+        survey = scheduled is not None and scheduled.action == action
         window = (
-            scheduled[1] if survey and scheduled is not None else state.request.window
+            scheduled.window
+            if survey and scheduled is not None
+            else state.request.window
         )
         if action.tool == "runbooks":
             if self.runbooks is None or not isinstance(action, RunbookAction):
@@ -584,8 +609,8 @@ class Investigator:
             else "select"
         )
         step = state.survey_step
-        if scheduled is not None and scheduled[0] == action and step is not None:
-            step += 1
+        if scheduled is not None and scheduled.action == action:
+            step = scheduled.slot + 1
         return {
             "run": await self._advance(state, next_stage, action=None, survey_step=step)
         }

@@ -169,7 +169,7 @@ async def benchmark(
                     "same fixed evidence, one Responses generation, no retries"
                 ),
                 "agent": (
-                    "baseline and incident log survey, sampled incident traces, "
+                    "baseline and incident log and trace survey, "
                     "adaptive incident tools, scoped citations, in-memory snapshots"
                 ),
             },
